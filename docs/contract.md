@@ -13,6 +13,9 @@ history and acquisition policy, native input clients, OS accessibility adapters,
 card/site selection and fallback decisions. No central engine registry or
 factory is required by the contract.
 
+The version in `BackendIdentity` comes from the linked engine. The Genet
+adapter reports `None` until its supplier exposes a version.
+
 ## Host-owned execution sessions
 
 `webcue::execution::ExecutionSession` adds a command endpoint behind this host

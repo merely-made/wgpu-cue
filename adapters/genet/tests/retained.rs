@@ -48,6 +48,7 @@ fn real_genet_receiver_lifecycle_ime_and_pixels() {
     };
     let mut s=GenetSurface::new(scope,viewport,"cue:test".into(),"<html><body style='background:#204080'><label for='name'>Name</label><input id='name' value='hello'><p>Cue retained proof</p></body></html>".into(),HeldResources::default(),core.clone()).unwrap();
     assert_eq!(s.capabilities().presentation, PresentationMode::HostDevice);
+    assert_eq!(s.capabilities().identity.version, None);
     let key = s
         .request(RequestId(1), Command::SetSemantics(true))
         .unwrap();

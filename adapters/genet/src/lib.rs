@@ -46,7 +46,7 @@ impl GenetSurface {
         let document = GenetDocument::new(viewport, address, html, resources)?;
         let identity = BackendIdentity {
             engine: "genet.livery".into(),
-            version: Some("729414db135".into()),
+            version: None,
             platform: std::env::consts::OS.into(),
             build_features: vec!["livery".into(), "held-resources".into()],
         };
