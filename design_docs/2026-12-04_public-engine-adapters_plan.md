@@ -135,9 +135,9 @@ observed source-frame, host-transfer, and offscreen-compositor rates above.
 
 - The root workspace is `webcue`, `wgpu-cue`, `cue-scry`, `cue-weld` and
   `cue-netrender`. It resolves and passes check, clippy `-D warnings` and tests
-  on Windows with one wgpu (30.0.2). Until welding 0.15.1 and scrying 0.7.3 are
-  on crates.io, the root manifest carries a temporary `[patch.crates-io]` to
-  `wgpu-weld` and `wgpu-scry` git `main`. Remove it after those releases.
+  on Windows with one wgpu (30.0.2). welding 0.15.1 is published. Until scrying
+  0.8.0 is on crates.io, the root manifest carries a temporary
+  `[patch.crates-io]` to `wgpu-scry` git `main`. Remove it after that release.
 - `cue-servo` is a separate workspace (`exclude` in the root manifest, its own
   `[workspace]` table). Servo 0.8 requires `icu_collections ~2.1`; Genet's
   Livery stack requires `~2.4`. Cargo resolves optional dependencies across the

@@ -25,7 +25,6 @@ wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl"
 [patch.crates-io]
 webcue = { path = "crates/webcue" }
 wgpu-cue = { path = "crates/wgpu-cue" }
-# Temporary: cue-weld and cue-scry need welding 0.15.1 and scrying 0.7.3,
-# which are on main but not yet on crates.io. Remove after those releases.
-welding = { git = "https://github.com/merely-made/wgpu-weld.git", branch = "main" }
+# Temporary: cue-scry needs scrying 0.8.0, which is on main but not yet on
+# crates.io. Remove after that release.
 scrying = { git = "https://github.com/merely-made/wgpu-scry.git", branch = "main" }

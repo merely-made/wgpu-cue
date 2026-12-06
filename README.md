@@ -87,9 +87,9 @@ The host schedules engine polling and presentation at a configurable 60 Hz by
 default. `CUE_MAX_FPS` changes this scheduling cap from 1 to 240; it does not
 promise that an engine produces or presents that many new frames.
 
-This candidate currently needs Scry 0.7.3 and Weld 0.15.1 transfer-policy and
-shutdown APIs; neither version is published yet, so the root manifest patches
-them to their git `main` for now. The Genet adapter is `genet-cue` in the Genet
+This candidate needs Scry 0.8.0 and Weld 0.15.1 transfer-policy and shutdown
+APIs. Weld 0.15.1 is published; Scry 0.8.0 is not yet, so the root manifest
+patches `scrying` to its git `main` for now. The Genet adapter is `genet-cue` in the Genet
 repository; `execution-proof` sits outside the main workspace and takes it from
 Genet git. The Servo
 adapter is its own workspace and uses `grafting::servo` from the unpublished
