@@ -19,8 +19,8 @@ cpu = ["scene-jobs", "netrender/vello-cpu"]
 hybrid = ["scene-jobs", "netrender/vello-hybrid"]
 
 [dependencies]
-webcue = { version = ">=0.2.1,<0.3.0", path = "../../crates/webcue" }
-wgpu-cue = { version = ">=0.2.0,<0.3.0", path = "../../crates/wgpu-cue" }
+webcue = { version = ">=0.3.0,<0.4.0", path = "../../crates/webcue" }
+wgpu-cue = { version = ">=0.3.0,<0.4.0", path = "../../crates/wgpu-cue" }
 netrender.workspace = true
 serde_json = { version = ">=1.0.154,<2.0.0", optional = true }
 serde = { version = ">=1.0.229,<2.0.0", features = ["derive"], optional = true }

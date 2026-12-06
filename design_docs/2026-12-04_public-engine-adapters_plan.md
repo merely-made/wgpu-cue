@@ -136,9 +136,11 @@ observed source-frame, host-transfer, and offscreen-compositor rates above.
 - The root workspace is `webcue`, `wgpu-cue`, `cue-scry`, `cue-weld` and
   `cue-netrender`. It resolves and passes check, clippy `-D warnings` and tests
   on Windows with one wgpu (30.0.2) and Netrender 0.3. welding 0.15.1 is
-  published. webcue 0.2.1 bounds the ranges 0.2.0 left open (cargo-semver-checks:
-  no update required), and wgpu-cue 0.2.0 drops 0.1.4's `wgpu =30.0.1` and
-  `webcue =0.1.3` pins; that dependency change is breaking, hence 0.2.0. Until scrying
+  published. webcue 0.3.0 moves to document-session-api 0.3 (which it re-exports,
+  so the bump is breaking) and bounds the ranges 0.2.0 left open. wgpu-cue
+  0.3.0 follows it and drops 0.1.4's `wgpu =30.0.1` and `webcue =0.1.3` pins.
+  Until document-session-api 0.3.0 is on crates.io, the root manifest patches
+  it to Genet git `main`. Until scrying
   0.8.0 is on crates.io, the root manifest carries a temporary
   `[patch.crates-io]` to `wgpu-scry` git `main`. Remove it after that release.
 - `cue-servo` is a separate workspace (`exclude` in the root manifest, its own
@@ -151,7 +153,7 @@ observed source-frame, host-transfer, and offscreen-compositor rates above.
   `genet-cue` (2026-12-05), with `SceneRasterizer` from `cue-netrender`.
   Netrender 0.3.0 is published, which `genet-documents` needed (`SceneOp`
   gained a variant and Netrender re-exports Vello 0.12 types). `genet-cue`
-  takes webcue 0.2.1 and wgpu-cue 0.2.0 from the registry, so those publish
+  takes webcue 0.3.0 and wgpu-cue 0.3.0 from the registry, so those publish
   first. `cue-execution-proof` stays a separate workspace and takes
   `genet-cue` from Genet git, patching the shared Genet and Netrender crates
   to git so its graph holds one copy of each.
