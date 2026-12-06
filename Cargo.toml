@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/webcue", "crates/wgpu-cue", "adapters/scry", "adapters/weld", "adapters/netrender"]
 # Each excluded crate is its own workspace. cue-servo: Servo 0.8 pins
 # icu_collections 2.1 while Genet's Livery needs 2.4. execution-proof uses
-# Genet's genet-cue (formerly cue-genet), which comes from Genet git.
+# Genet's genet-cue (formerly cue-genet) from crates.io.
 exclude = ["adapters/servo", "support/execution-proof"]
 
 [workspace.package]
@@ -25,9 +25,3 @@ wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl"
 [patch.crates-io]
 webcue = { path = "crates/webcue" }
 wgpu-cue = { path = "crates/wgpu-cue" }
-# Temporary: webcue needs document-session-api 0.3.0, which is on Genet main
-# but not yet on crates.io. Remove after that release.
-document-session-api = { git = "https://github.com/merely-made/genet.git", branch = "main" }
-# Temporary: cue-scry needs scrying 0.8.0, which is on main but not yet on
-# crates.io. Remove after that release.
-scrying = { git = "https://github.com/merely-made/wgpu-scry.git", branch = "main" }

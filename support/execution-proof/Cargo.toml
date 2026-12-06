@@ -21,7 +21,7 @@ metal-handoff = ["hybrid-raster", "dep:wgpu-cue", "dep:genet-presenter", "dep:gr
 flate2 = { version = ">=1.1.10,<2.0.0", optional = true }
 winit = { version = ">=0.30.13,<0.31.0", optional = true }
 raw-window-handle = { version = ">=0.6.0,<0.7.0", optional = true }
-genet-cue = { git = "https://github.com/merely-made/genet.git", branch = "main" }
+genet-cue = ">=0.1.0,<0.2.0"
 webcue = { version = ">=0.3.0,<0.4.0", path = "../../crates/webcue" }
 serde = { version = ">=1.0.229,<2.0.0", features = ["derive"] }
 serde_json = ">=1.0.154,<2.0.0"
@@ -33,7 +33,7 @@ cc = ">=1.9.0,<2.0.0"
 [target.'cfg(target_os = "macos")'.dependencies]
 pollster = { version = ">=1.0.1,<2.0.0", optional = true }
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-genet-presenter = { version = ">=0.2.0,<0.3.0", optional = true }
+genet-presenter = { version = ">=0.3.0,<0.4.0", optional = true }
 grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -49,7 +49,7 @@ pollster = {version = ">=1.0.1,<2.0.0", optional = true}
 [dev-dependencies]
 pollster = ">=1.0.1,<2.0.0"
 wgpu-cue = { path = "../../crates/wgpu-cue" }
-genet-presenter = { version = ">=0.2.0,<0.3.0" }
+genet-presenter = { version = ">=0.3.0,<0.4.0" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
@@ -73,14 +73,5 @@ path = "src/bin/renderer_profile.rs"
 required-features = ["window-receiver", "scene-profile"]
 
 [patch.crates-io]
-webcue = { path = "../../crates/webcue" }
-wgpu-cue = { path = "../../crates/wgpu-cue" }
-# genet-cue comes from Genet git, so its Genet and Netrender crates do too;
-# these keep one copy of each in this graph until they are on crates.io.
-document-session-api = { git = "https://github.com/merely-made/genet.git", branch = "main" }
-genet-presenter = { git = "https://github.com/merely-made/genet.git", branch = "main" }
-netrender = { git = "https://github.com/merely-made/netrender.git", branch = "main" }
-
-[patch."https://github.com/merely-made/wgpu-cue.git"]
 webcue = { path = "../../crates/webcue" }
 wgpu-cue = { path = "../../crates/wgpu-cue" }

@@ -23,16 +23,16 @@ approved.
 | `cue-weld` | CEF browser surfaces | macOS, Windows, and Linux |
 | `cue-netrender` | Netrender output | Shared `wgpu` 30 row |
 | `genet-cue` | Genet document sessions | Lives in the [Genet repository](https://github.com/merely-made/genet) (`components/genet-cue-host`) |
-| `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); needs grafting 0.6.4 `servo`, unpublished |
+| `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); uses grafting 0.6.4 `servo` |
 
 The platform list describes Cue adapter code, not blanket qualification for
 every engine and transfer route. Cue has a Windows Scry consumer compile check
 and Linux WPE, WebKitGTK 4.1, and WebKitGTK 6 CPU-only consumer runs against
-candidate Scry 0.7.3. Those runs verified fresh page frames; both GTK routes
+candidate Scry 0.7.3, whose API shipped as Scry 0.8.0. Those runs verified fresh page frames; both GTK routes
 refused strict GPU-only selection. GTK 6 uses its normal two-second first-frame
 readiness window and the consumer fails on backend errors. WPE also passed
 GPU-only and GPU-preferred import on Vulkan, CPU fallback on GL, and strict GPU
-refusal on GL. These supplier changes are unpublished. See [Scry's platform
+refusal on GL. See [Scry's platform
 support](https://github.com/merely-made/wgpu-scry) for its full platform
 matrix and each adapter's capability report for the selected route.
 
@@ -88,12 +88,10 @@ default. `CUE_MAX_FPS` changes this scheduling cap from 1 to 240; it does not
 promise that an engine produces or presents that many new frames.
 
 This candidate needs Scry 0.8.0 and Weld 0.15.1 transfer-policy and shutdown
-APIs. Weld 0.15.1 is published; Scry 0.8.0 is not yet, so the root manifest
-patches `scrying` to its git `main` for now. The Genet adapter is `genet-cue` in the Genet
+APIs; both are published. The Genet adapter is `genet-cue` in the Genet
 repository; `execution-proof` sits outside the main workspace and takes it from
-Genet git. The Servo
-adapter is its own workspace and uses `grafting::servo` from the unpublished
-grafting 0.6.4. Keep those implementation and supplier gates visible; they are
+crates.io. The Servo adapter is its own workspace and uses `grafting::servo`
+from grafting 0.6.4. Keep those implementation and supplier gates visible; they are
 not ready for a registry release. The example was
 compiled from Cue's real source through an external consumer with command-scoped
 patches to the local Scry and Weld candidates.

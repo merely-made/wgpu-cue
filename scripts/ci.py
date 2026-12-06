@@ -54,7 +54,7 @@ def main():
     servo = ["--manifest-path", "adapters/servo/Cargo.toml", "--features", "servo"]
     graph(*servo)
     cargo("test", *servo)
-    # execution-proof is its own workspace too: it takes genet-cue from Genet git.
+    # execution-proof is its own workspace too: it takes genet-cue from crates.io.
     cargo("check", "--manifest-path", "support/execution-proof/Cargo.toml", "--all-targets")
     cargo("build", "--workspace", "--examples")
     # GTK 3 and 4 own different event loops and may not link together. Build
