@@ -10,6 +10,7 @@ license = "MPL-2.0"
 authors = ["Mark AB (markik)"]
 repository = "https://github.com/merely-made/wgpu-cue"
 description = "Servo browser surfaces through Graft and the Cue host contract"
+readme = "../../README.md"
 publish = true
 
 [lib]

@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "CEF browser surfaces on a Cue host device"
+readme = "../../README.md"
 publish = true
 
 [lib]

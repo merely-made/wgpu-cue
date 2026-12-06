@@ -2,7 +2,11 @@
 name = "cue-scry"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "System WebView surfaces through Scry on a Cue host device"
+readme = "../../README.md"
 publish = true
 autoexamples = false
 

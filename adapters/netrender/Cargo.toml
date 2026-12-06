@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 description = "Netrender scene jobs and CPU or hybrid frames for Cue hosts"
+readme = "../../README.md"
 license.workspace = true
 publish = true
 
