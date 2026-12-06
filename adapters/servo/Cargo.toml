@@ -1,0 +1,37 @@
+# Standalone workspace, excluded from the root one (see the root Cargo.toml).
+[workspace]
+
+[package]
+name = "cue-servo"
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MPL-2.0"
+authors = ["Mark AB (markik)"]
+repository = "https://github.com/merely-made/wgpu-cue"
+description = "Servo browser surfaces through Graft and the Cue host contract"
+publish = true
+
+[lib]
+name = "wgpu_cue_servo"
+
+[features]
+default = []
+servo = ["dep:grafting"]
+
+[dependencies]
+webcue = { version = ">=0.2.0,<0.3.0", path = "../../crates/webcue" }
+wgpu-cue = { path = "../../crates/wgpu-cue", version = "0.1.4" }
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }
+accesskit = { version = ">=0.25.1,<0.26.0", features = ["serde"] }
+serde_json = ">=1.0.0,<2.0.0"
+grafting = { version = ">=0.6.4,<0.7.0", default-features = false, features = ["servo", "wgpu-30"], optional = true }
+
+[patch.crates-io]
+webcue = { path = "../../crates/webcue" }
+wgpu-cue = { path = "../../crates/wgpu-cue" }
+# Temporary: grafting 0.6.4 (with `servo`) is on wgpu-graft main, not yet on
+# crates.io. Remove after that release.
+grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main" }
+# grafting's own frame vocabulary must come from the same source as webcue's.
+grafting-frame = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main" }

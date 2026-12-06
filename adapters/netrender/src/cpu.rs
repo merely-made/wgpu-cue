@@ -220,3 +220,8 @@ impl FrameSource for CpuSceneSource {
         Ok(self.frame.take().map(Frame::Cpu))
     }
 }
+impl wgpu_cue::Engine for CpuSceneSource {
+    fn source(&mut self) -> wgpu_cue::Source<'_> {
+        wgpu_cue::Source::Native(self)
+    }
+}

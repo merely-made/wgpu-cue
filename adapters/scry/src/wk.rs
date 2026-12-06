@@ -2,9 +2,9 @@
 use scrying::{
     NavigationEvent, WebSurfaceEvent, WebSurfaceFrame, WebSurfaceProducer, WkWebViewProducer,
 };
-use std::{collections::VecDeque, time::Duration};
-use webcue::grafting_frame::{FrameMetadata, FrameSync, MetalTexture, OwnedNativeImage};
+use std::collections::VecDeque;
 use webcue::*;
+use wgpu_cue::{FrameTransfer, GpuHost, RenderContext, Rendered, TextureFrame};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WkFrames {
@@ -24,6 +24,12 @@ pub struct WkSurface {
     report: CapabilityReport,
     viewport: Viewport,
     mode: WkFrames,
+    transfer: FrameTransfer,
+    native_importer: Option<scrying::native_frame::WgpuTextureImporter>,
+    cpu_upload: Option<wgpu_cue::wgpu::Texture>,
+    cpu_upload_size: Option<FrameSize>,
+    cpu_upload_epoch: u64,
+    last_transfer: Option<FrameTransfer>,
     snapshot_pending: bool,
     revision: u64,
     commands: VecDeque<(RequestKey, Command)>,
@@ -43,9 +49,28 @@ impl WkSurface {
         viewport: Viewport,
         mode: WkFrames,
     ) -> Result<Self> {
+        let transfer = match mode {
+            WkFrames::Snapshot => FrameTransfer::CpuOnly,
+            WkFrames::Native { .. } => FrameTransfer::PreferGpu,
+        };
+        Self::new_with_transfer(producer, scope, viewport, mode, transfer)
+    }
+
+    pub fn new_with_transfer(
+        producer: WkWebViewProducer,
+        scope: Scope,
+        viewport: Viewport,
+        mode: WkFrames,
+        transfer: FrameTransfer,
+    ) -> Result<Self> {
         let viewport = viewport.validate()?;
-        let report=CapabilityReport::new(BackendIdentity {engine:"scry.wkwebview".into(),version:Some("system WebKit / scrying 0.7.2".into()),platform:"macos".into(),build_features:vec!["wgpu-30".into()]},
-            match mode {WkFrames::Snapshot=>PresentationMode::CpuRgba,WkFrames::Native {..}=>PresentationMode::NativeFrame},Evidence::Constructed,SemanticProtocol::Unavailable,
+        if transfer == FrameTransfer::GpuOnly && matches!(mode, WkFrames::Snapshot) {
+            return Err(Error::Unsupported(
+                "GpuOnly requires Scry's native WK capture mode".into(),
+            ));
+        }
+        let report=CapabilityReport::new(BackendIdentity {engine:"scry.wkwebview".into(),version:Some("system WebKit / scrying 0.7.3".into()),platform:"macos".into(),build_features:vec!["wgpu-30".into()]},
+            if transfer == FrameTransfer::CpuOnly || matches!(mode, WkFrames::Snapshot) { PresentationMode::CpuRgba } else { PresentationMode::HostDevice },Evidence::Constructed,SemanticProtocol::Unavailable,
             Feature::ALL.map(|f|(f,match f {
                 Feature::InlineHtml|Feature::ScriptResult=>Support::Supported,
                 Feature::NativeKeyboard=>Support::Partial("AppKit keyCode and associated characters; scan_code is not used".into()),
@@ -65,6 +90,12 @@ impl WkSurface {
             report,
             viewport,
             mode,
+            transfer,
+            native_importer: None,
+            cpu_upload: None,
+            cpu_upload_size: None,
+            cpu_upload_epoch: 0,
+            last_transfer: None,
             snapshot_pending: false,
             revision: 0,
             commands: VecDeque::new(),
@@ -72,6 +103,127 @@ impl WkSurface {
             completion: None,
             report_dirty: false,
         })
+    }
+    /// Start Scry's asynchronous ScreenCaptureKit producer on the same wgpu
+    /// device Cue uses to present its imported texture.
+    pub fn start_capture_async(&mut self, host: &GpuHost) -> Result<()> {
+        self.protocol.ensure_live()?;
+        if !matches!(self.mode, WkFrames::Native { .. }) || self.transfer == FrameTransfer::CpuOnly
+        {
+            return Err(Error::Unsupported(
+                "native capture is unavailable in Scry snapshot mode".into(),
+            ));
+        }
+        let context = scrying::HostWgpuContext::new(host.device().clone(), host.queue().clone());
+        self.native_importer = Some(scrying::native_frame::WgpuTextureImporter::new(
+            context.clone(),
+        ));
+        self.producer.start_capture_async(context).map_err(backend)
+    }
+
+    fn poll_cpu_snapshot(&mut self) -> Result<Option<WebSurfaceFrame>> {
+        match self.producer.poll_snapshot() {
+            Some(result) => {
+                self.snapshot_pending = false;
+                Ok(Some(result.map_err(backend)?))
+            }
+            None => {
+                if !self.snapshot_pending {
+                    self.producer.request_snapshot().map_err(backend)?;
+                    self.snapshot_pending = true;
+                }
+                Ok(None)
+            }
+        }
+    }
+
+    fn render_cpu_fallback(
+        &mut self,
+        context: &RenderContext<'_>,
+        needs_frame: bool,
+    ) -> Result<Rendered> {
+        match self.poll_cpu_snapshot()? {
+            Some(frame) => self.upload_cpu_snapshot(context, frame),
+            None if needs_frame => Ok(Rendered::Pending),
+            None => Ok(Rendered::Unchanged),
+        }
+    }
+
+    fn upload_cpu_snapshot(
+        &mut self,
+        context: &RenderContext<'_>,
+        frame: WebSurfaceFrame,
+    ) -> Result<Rendered> {
+        let WebSurfaceFrame::CpuRgba { size, pixels, .. } = frame else {
+            return Err(Error::Unsupported(
+                "Scry CPU transfer returned a non-CPU frame".into(),
+            ));
+        };
+        if size.width != context.viewport.width || size.height != context.viewport.height {
+            return Err(Error::Invalid(
+                "Scry CPU frame extent differs from Cue viewport".into(),
+            ));
+        }
+        let frame_size = FrameSize::new(size.width, size.height);
+        if self.cpu_upload_size != Some(frame_size) {
+            self.revision = self.revision.checked_add(1).ok_or(Error::Exhausted)?;
+            self.cpu_upload_epoch = self.revision;
+            self.cpu_upload = Some(context.device.create_texture(
+                &wgpu_cue::wgpu::TextureDescriptor {
+                    label: Some("Cue Scry CPU snapshot upload"),
+                    size: wgpu_cue::wgpu::Extent3d {
+                        width: size.width,
+                        height: size.height,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu_cue::wgpu::TextureDimension::D2,
+                    format: wgpu_cue::wgpu::TextureFormat::Rgba8UnormSrgb,
+                    usage: wgpu_cue::wgpu::TextureUsages::TEXTURE_BINDING
+                        | wgpu_cue::wgpu::TextureUsages::COPY_DST,
+                    view_formats: &[],
+                },
+            ));
+            self.cpu_upload_size = Some(frame_size);
+        }
+        let texture = self.cpu_upload.as_ref().expect("CPU texture allocated");
+        context.queue.write_texture(
+            wgpu_cue::wgpu::TexelCopyTextureInfo {
+                texture,
+                mip_level: 0,
+                origin: wgpu_cue::wgpu::Origin3d::ZERO,
+                aspect: wgpu_cue::wgpu::TextureAspect::All,
+            },
+            pixels.as_raw(),
+            wgpu_cue::wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(size.width * 4),
+                rows_per_image: Some(size.height),
+            },
+            wgpu_cue::wgpu::Extent3d {
+                width: size.width,
+                height: size.height,
+                depth_or_array_layers: 1,
+            },
+        );
+        self.revision = self.revision.checked_add(1).ok_or(Error::Exhausted)?;
+        self.last_transfer = Some(FrameTransfer::CpuOnly);
+        if self.report.evidence != Evidence::Observed {
+            self.report.evidence = Evidence::Observed;
+            self.report_dirty = true;
+        }
+        Ok(Rendered::Changed(TextureFrame {
+            texture: texture.clone(),
+            stamp: FrameStamp {
+                scope: self.scope(),
+                allocation_epoch: self.cpu_upload_epoch,
+                content_revision: self.revision,
+            },
+            device_epoch: context.device_epoch,
+            alpha: Alpha::Straight,
+            encoding: Encoding::Srgb,
+        }))
     }
     fn flush_supplier(&mut self) -> Result<bool> {
         if let Some(event) = self.outgoing.take() {
@@ -177,258 +329,8 @@ impl WkSurface {
         Some(result.map(|_| Reply::Dispatched).map_err(backend))
     }
 }
-impl Surface for WkSurface {
-    fn scope(&self) -> Scope {
-        self.protocol.scope()
-    }
-    fn capabilities(&self) -> &CapabilityReport {
-        &self.report
-    }
-    fn set_viewport(&mut self, v: Viewport) -> Result<()> {
-        self.protocol.ensure_live()?;
-        let v = v.validate()?;
-        self.producer
-            .resize(dpi::PhysicalSize::new(v.width, v.height))
-            .map_err(backend)?;
-        self.viewport = v;
-        Ok(())
-    }
-    fn set_visible(&mut self, v: bool) -> Result<()> {
-        self.protocol.ensure_live()?;
-        self.producer.set_visible(v).map_err(backend)
-    }
-    fn input(&mut self, input: Input) -> Result<()> {
-        self.protocol.ensure_live()?;
-        use scrying::{
-            KeyEventKind, KeyModifierFlags, KeyboardInput, MouseEventKind as M, MouseInput,
-            MouseVirtualKeys,
-        };
-        match input {
-            Input::NativeKey(k) => self
-                .producer
-                .send_keyboard_input(KeyboardInput {
-                    kind: if k.pressed {
-                        KeyEventKind::Down
-                    } else {
-                        KeyEventKind::Up
-                    },
-                    virtual_key_code: k.key_code,
-                    characters: k.characters,
-                    characters_ignoring_modifiers: k.characters_ignoring_modifiers,
-                    modifiers: KeyModifierFlags {
-                        shift: k.modifiers.shift,
-                        control: k.modifiers.control,
-                        alt: k.modifiers.alt,
-                        meta: k.modifiers.meta,
-                        caps_lock: false,
-                    },
-                    is_repeat: k.repeat,
-                })
-                .map_err(backend),
-            Input::Document(SessionInput::Focus(true)) => self
-                .producer
-                .move_focus(scrying::FocusReason::Programmatic)
-                .map_err(backend),
-            Input::Document(
-                input @ (SessionInput::PointerMoved { .. } | SessionInput::PointerButton { .. }),
-            ) => {
-                let (x, y, modifiers, kind) = match input {
-                    SessionInput::PointerMoved { x, y, modifiers } => (x, y, modifiers, M::Move),
-                    SessionInput::PointerButton {
-                        x,
-                        y,
-                        modifiers,
-                        button,
-                        state,
-                    } => {
-                        let down = state == SessionButtonState::Pressed;
-                        let kind = match (button, down) {
-                            (SessionPointerButton::Primary, true) => M::LeftButtonDown,
-                            (SessionPointerButton::Primary, false) => M::LeftButtonUp,
-                            (SessionPointerButton::Secondary, true) => M::RightButtonDown,
-                            (SessionPointerButton::Secondary, false) => M::RightButtonUp,
-                            (SessionPointerButton::Auxiliary, true) => M::MiddleButtonDown,
-                            (SessionPointerButton::Auxiliary, false) => M::MiddleButtonUp,
-                        };
-                        (x, y, modifiers, kind)
-                    }
-                    _ => unreachable!(),
-                };
-                if !x.is_finite() || !y.is_finite() {
-                    return Err(Error::Invalid("non-finite pointer".into()));
-                }
-                self.producer
-                    .send_mouse_input(MouseInput {
-                        kind,
-                        point: (
-                            (x * self.viewport.scale) as i32,
-                            (y * self.viewport.scale) as i32,
-                        ),
-                        mouse_data: 0,
-                        virtual_keys: MouseVirtualKeys {
-                            shift: modifiers.shift,
-                            control: modifiers.control,
-                            ..Default::default()
-                        },
-                    })
-                    .map_err(backend)
-            }
-            _ => Err(Error::Unsupported(
-                "input is not exposed; consult this configuration's report".into(),
-            )),
-        }
-    }
-    fn request(&mut self, id: RequestId, command: Command) -> Result<RequestKey> {
-        self.protocol.ensure_live()?;
-        self.report.require(command.feature())?;
-        // Keep observation headroom. If all slots were reserved for terminal
-        // events, observations that must precede completion could deadlock.
-        if self.protocol.pending() >= 128 {
-            return Err(Error::Backpressure);
-        }
-        let key = self.protocol.accept(id)?;
-        self.commands.push_back((key, command));
-        Ok(key)
-    }
-    fn semantic_action(&mut self, _: SemanticAction) -> Result<()> {
-        self.protocol.ensure_live()?;
-        Err(Error::Unsupported(
-            "system semantic transport is unavailable".into(),
-        ))
-    }
-    fn advance(&mut self, _: Duration) -> Result<()> {
-        self.protocol.ensure_live()?;
-        if !self.flush_supplier()? {
-            return Ok(());
-        }
-        if self.report_dirty {
-            match self
-                .protocol
-                .emit(Event::CapabilitiesChanged(self.report.clone()))
-            {
-                Ok(()) => self.report_dirty = false,
-                Err(Error::Backpressure) => return Ok(()),
-                Err(e) => return Err(e),
-            }
-        }
-        if let Some((key, result)) = self.completion.take() {
-            self.protocol.settle(key, result)?;
-        }
-        if let Some((key, command)) = self.commands.pop_front()
-            && let Some(result) = self.execute(key, command)
-        {
-            self.completion = Some((key, result));
-        }
-        Ok(())
-    }
-    fn poll_event(&mut self) -> Option<Envelope> {
-        self.protocol.poll()
-    }
-    fn retire(&mut self) -> Result<()> {
-        self.commands.clear();
-        self.completion = None;
-        self.outgoing = None;
-        // Retirement must settle accepted work even if platform shutdown refuses.
-        let stopped = self.producer.stop().map_err(backend);
-        self.protocol.retire()?;
-        stopped
-    }
-}
-impl FrameSource for WkSurface {
-    fn try_acquire_frame(&mut self) -> Result<Option<Frame>> {
-        self.protocol.ensure_live()?;
-        let frame = match self.mode {
-            WkFrames::Native { .. } => self.producer.try_acquire_frame().map_err(backend)?,
-            WkFrames::Snapshot => match self.producer.poll_snapshot() {
-                Some(result) => {
-                    self.snapshot_pending = false;
-                    Some(result.map_err(backend)?)
-                }
-                None => {
-                    if !self.snapshot_pending {
-                        self.producer.request_snapshot().map_err(backend)?;
-                        self.snapshot_pending = true;
-                    }
-                    None
-                }
-            },
-        };
-        let Some(frame) = frame else {
-            return Ok(None);
-        };
-        self.revision = self.revision.checked_add(1).ok_or(Error::Exhausted)?;
-        let stamp = FrameStamp {
-            scope: self.scope(),
-            allocation_epoch: self.revision,
-            content_revision: self.revision,
-        };
-        let frame = match frame {
-            WebSurfaceFrame::CpuRgba { size, pixels, .. } if self.mode == WkFrames::Snapshot => {
-                Frame::Cpu(CpuFrame {
-                    stamp,
-                    size: FrameSize::new(size.width, size.height),
-                    stride: size.width.checked_mul(4).ok_or(Error::Exhausted)?,
-                    rgba: pixels.into_raw(),
-                    alpha: Alpha::Straight,
-                    encoding: Encoding::Srgb,
-                })
-            }
-            WebSurfaceFrame::Native(scrying::native_frame::NativeFrame::MetalTextureRef(f))
-                if matches!(self.mode, WkFrames::Native { .. }) =>
-            {
-                let format = match f.format {
-                    wgpu_cue::wgpu::TextureFormat::Rgba8Unorm => PixelFormat::Rgba8Unorm,
-                    wgpu_cue::wgpu::TextureFormat::Rgba8UnormSrgb => PixelFormat::Rgba8UnormSrgb,
-                    wgpu_cue::wgpu::TextureFormat::Bgra8Unorm => PixelFormat::Bgra8Unorm,
-                    wgpu_cue::wgpu::TextureFormat::Bgra8UnormSrgb => PixelFormat::Bgra8UnormSrgb,
-                    _ => return Err(Error::Unsupported("Scry pixel format".into())),
-                };
-                let sync = match f.producer_sync {
-                    scrying::native_frame::SyncMechanism::None => FrameSync::None,
-                    scrying::native_frame::SyncMechanism::ExplicitMetalEvent => {
-                        FrameSync::MetalSharedEvent {
-                            event: self.producer.metal_shared_event().ok_or_else(|| {
-                                Error::Invalid(
-                                    "Scry frame requires its missing shared event".into(),
-                                )
-                            })?,
-                            value: f.signal_value,
-                        }
-                    }
-                    _ => return Err(Error::Unsupported("Scry synchronization kind".into())),
-                };
-                let metadata = FrameMetadata {
-                    size: FrameSize::new(f.size.width, f.size.height),
-                    format,
-                    generation: f.generation,
-                };
-                Frame::Native(NativeFrame {
-                    stamp,
-                    frame: OwnedNativeFrame::new(
-                        metadata,
-                        OwnedNativeImage::MetalTexture(MetalTexture::new(f.into_retained())),
-                        sync,
-                    ),
-                    alpha: match self.mode {
-                        WkFrames::Native { alpha, .. } => alpha,
-                        _ => unreachable!(),
-                    },
-                    encoding: match self.mode {
-                        WkFrames::Native { encoding, .. } => encoding,
-                        _ => unreachable!(),
-                    },
-                })
-            }
-            _ => {
-                return Err(Error::Unsupported(
-                    "Scry emitted an unadvertised frame transport".into(),
-                ));
-            }
-        };
-        if self.report.evidence != Evidence::Observed {
-            self.report.evidence = Evidence::Observed;
-            self.report_dirty = true;
-        }
-        Ok(Some(frame))
-    }
-}
+
+mod engine;
+mod frames;
+mod surface;
+mod texture;

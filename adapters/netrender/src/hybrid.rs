@@ -351,6 +351,14 @@ impl TextureSource for HybridSceneSource {
             Rendered::Unchanged
         })
     }
+
+    fn supports_transfer(&self, transfer: wgpu_cue::FrameTransfer) -> bool {
+        transfer != wgpu_cue::FrameTransfer::CpuOnly
+    }
+
+    fn actual_transfer(&self) -> Option<wgpu_cue::FrameTransfer> {
+        Some(wgpu_cue::FrameTransfer::GpuOnly)
+    }
 }
 impl Surface for HybridSceneSource {
     fn scope(&self) -> Scope {
@@ -404,5 +412,10 @@ impl Surface for HybridSceneSource {
         self.retired = true;
         self.invalidate();
         Ok(())
+    }
+}
+impl wgpu_cue::Engine for HybridSceneSource {
+    fn source(&mut self) -> wgpu_cue::Source<'_> {
+        wgpu_cue::Source::HostDevice(self)
     }
 }

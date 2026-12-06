@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/webcue", "crates/wgpu-cue", "adapters/genet", "adapters/scry", "adapters/netrender", "support/execution-proof"]
+members = ["crates/webcue", "crates/wgpu-cue", "adapters/scry", "adapters/weld", "adapters/netrender"]
+# Each excluded crate is its own workspace. cue-servo: Servo 0.8 pins
+# icu_collections 2.1 while Genet's Livery needs 2.4. cue-genet and
+# execution-proof (which uses it) need genet-documents, which is not on
+# crates.io; cue-genet is leaving for the genet repo.
+exclude = ["adapters/servo", "adapters/genet", "support/execution-proof"]
 
 [workspace.package]
 version = "0.1.2"
@@ -12,11 +17,16 @@ repository = "https://github.com/merely-made/wgpu-cue"
 
 [workspace.dependencies]
 webcue = { version = ">=0.2.0,<0.3.0", path = "crates/webcue" }
-grafting-frame = { version = ">=0.1.1,<0.2.0", git = "https://github.com/merely-made/wgpu-graft.git", branch = "main" }
+grafting-frame = { version = ">=0.1.1,<0.2.0" }
 accesskit = { version = ">=0.25.1,<0.26.0", features = ["serde"] }
-document-session-api = { version = ">=0.1.2,<0.3.0", git = "https://github.com/merely-made/genet.git", branch = "main" }
+document-session-api = { version = ">=0.2.0,<0.3.0" }
+netrender = { version = ">=0.2.0,<0.3.0" }
 wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }
 
 [patch.crates-io]
 webcue = { path = "crates/webcue" }
 wgpu-cue = { path = "crates/wgpu-cue" }
+# Temporary: cue-weld and cue-scry need welding 0.15.1 and scrying 0.7.3,
+# which are on main but not yet on crates.io. Remove after those releases.
+welding = { git = "https://github.com/merely-made/wgpu-weld.git", branch = "main" }
+scrying = { git = "https://github.com/merely-made/wgpu-scry.git", branch = "main" }

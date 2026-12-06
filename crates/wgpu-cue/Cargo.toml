@@ -12,22 +12,22 @@ description = "Host-device presentation and owned native-frame integration for W
 webcue.workspace = true
 wgpu.workspace = true
 [dev-dependencies]
-pollster = "1"
+pollster = ">=1.0.1,<2.0.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-grafting = { version = "0.6.2", git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"]}
-dpi = "0.1"
-objc2-metal = "0.3.2"
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"]}
+dpi = ">=0.1.0,<0.2.0"
+objc2-metal = ">=0.3.2,<0.4.0"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-grafting = { version = "0.6.2", git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30", "surfman"]}
-glow = "0.17"
-surfman = "0.14"
-euclid = "0.22"
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30", "surfman"]}
+glow = ">=0.17.0,<0.18.0"
+surfman = ">=0.14.0,<0.15.0"
+euclid = ">=0.22.11,<0.23.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-grafting = { version = "0.6.2", git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"]}
-dpi = "0.1"
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"]}
+dpi = ">=0.1.0,<0.2.0"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-grafting = { version = "0.6.2", git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"]}
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"]}

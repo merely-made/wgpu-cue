@@ -47,9 +47,17 @@ def main():
             sys.exit(f"{package['id']}: resolved outside crates.io")
     # Build the engine implementations, not only their default shells.
     engines = ["--workspace", "--features",
-               "cue-servo/servo,cue-weld/cef-runtime,cue-netrender/cpu,cue-netrender/hybrid"]
+               "cue-weld/cef-runtime,cue-netrender/cpu,cue-netrender/hybrid"]
     graph(*engines)
     cargo("test", *engines)
+    # cue-servo is its own workspace: Servo and Genet need different ICU minors.
+    servo = ["--manifest-path", "adapters/servo/Cargo.toml", "--features", "servo"]
+    graph(*servo)
+    cargo("test", *servo)
+    # cue-genet and execution-proof are their own workspaces too: they need
+    # genet-documents, which is not on crates.io, so these fail until it is.
+    for manifest in ("adapters/genet/Cargo.toml", "support/execution-proof/Cargo.toml"):
+        cargo("check", "--manifest-path", manifest, "--all-targets")
     cargo("build", "--workspace", "--examples")
     # GTK 3 and 4 own different event loops and may not link together. Build
     # each platform adapter on its own, rather than enabling every feature.

@@ -1,171 +1,152 @@
 # wgpu-cue
 
-A shared embedding contract for native Genet content and web engines. The
-control plane is independent of the engine and the wgpu major. Presentation
-names both directions already present in the stack: a producer supplies an
-owned native frame, or renders on the receiving host's device.
+Use one set of browser controls and one `wgpu` presentation loop with different
+embedded browser engines. Cue adapters translate each engine's controls and
+frames into a shared interface. The host creates the engine, sends input and
+navigation, and presents its frames on the host's GPU device.
 
-`wgpu-cue` is at **0.1.3**, with renderer-free `webcue` at **0.1.2**
-(the initial contract shipped as 0.1.0). Their APIs
-may change within the 0.x series. The concrete adapters remain source packages
-with `publish = false`; their proof covers the cases recorded below.
+## Status
 
-```toml
-[dependencies]
-wgpu-cue = "0.1.3"
-# Or, for renderer-free controls only:
-webcue = "0.1.2"
+Cue currently targets `wgpu` 30. Direct versioned dependencies have lower and
+upper bounds. The packages below use registry dependencies wherever a published
+package exists. The Genet document adapter and Servo adapter still depend on
+packages that are not on crates.io, so those adapters are not ready for a
+registry release. The full workspace release gate remains open until those
+dependency sources are published or a different dependency arrangement is
+approved.
+
+| Crate | What it connects | Current Cue platform coverage |
+| --- | --- | --- |
+| `webcue` | Common navigation, input, events, and engine capabilities | Platform-independent API |
+| `wgpu-cue` | Host GPU, shared presenter, and native-frame import | Metal on macOS, DX12 on Windows, Vulkan on Linux |
+| `cue-scry` | Scry web views | WKWebView on macOS, WebView2 on Windows, WPE and WebKitGTK 4.1/6 on Linux; WK CPU snapshots and WPE CPU snapshots have Cue-level page checks |
+| `cue-weld` | CEF browser surfaces | macOS, Windows, and Linux |
+| `cue-netrender` | Netrender output | Shared `wgpu` 30 row |
+| `cue-genet` | Genet document sessions | Adapter present outside the main workspace; needs unpublished `genet-documents` |
+| `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); needs grafting 0.6.4 `servo`, unpublished |
+
+The platform list describes Cue adapter code, not blanket qualification for
+every engine and transfer route. Cue has a Windows Scry consumer compile check
+and Linux WPE, WebKitGTK 4.1, and WebKitGTK 6 CPU-only consumer runs against
+candidate Scry 0.7.3. Those runs verified fresh page frames; both GTK routes
+refused strict GPU-only selection. GTK 6 uses its normal two-second first-frame
+readiness window and the consumer fails on backend errors. WPE also passed
+GPU-only and GPU-preferred import on Vulkan, CPU fallback on GL, and strict GPU
+refusal on GL. These supplier changes are unpublished. See [Scry's platform
+support](https://github.com/merely-made/wgpu-scry) for its full platform
+matrix and each adapter's capability report for the selected route.
+
+## Use the common host interface
+
+Each adapter implements `webcue::Surface` for browser controls and
+`wgpu_cue::Engine` for frame presentation. After constructing the platform
+producer, pass the engine to the same presenter call:
+
+```rust,ignore
+let mut engine = wgpu_cue_weld::WeldSurface::new(producer, scope, viewport)?;
+let frame = presenter.present_engine(&host, &mut engine, viewport, &mut importer)?;
 ```
 
-The public packages resolve their dependencies from crates.io. The development
-workspace patches the canonical document API to the exact Genet source used by
-its unpublished adapter. A receiving workspace using Git Genet must apply its
-own root `document-session-api` registry patch to that same Git source; Cargo
-does not inherit dependency patch tables.
+Changing the constructor changes the engine; the host's control and presentation
+loop stays the same. Each adapter reports what it supports and what it does not.
+See [the control contract](docs/contract.md) and each crate's API docs for the
+full capability and frame details.
 
-| Package | Boundary |
-| --- | --- |
-| `webcue` | Controls, canonical retained input/IME, ordered events, correlated requests, semantic publications and actions, complete capability reports, owned native/CPU frame delivery. No wgpu or renderer dependency. |
-| `wgpu-cue` | Host-device rendering, retained presentation, CPU upload, and non-blocking macOS Metal, Linux Vulkan DMA-BUF and Windows DX12 importers through Graft. |
-| `cue-netrender` | Private retained renderer and deferred quality/error-scope polling on the host device; independent producers never consume one another's quality results. |
-| `cue-genet` | Concrete retained Livery sessions, held resources, document semantics, logical input/IME, and deferred GPU quality checks. |
-| `cue-scry` | Concrete macOS WKWebView adapter, asynchronous snapshots, native Metal handoff, navigation observations, script results, native keys, and typed editable-state forwarding where supplied. |
+## Render one page through Scry and Weld
 
-`Surface` owns the common control protocol. `FrameSource: Surface` supplies a
-move-owned frame. `TextureSource: Surface` borrows the host device and queue.
-The receiving host chooses `Source::Native` or `Source::HostDevice`; it does
-not need an Inker, Pelt, or Turnstone dependency. `Presenter` retains the last
-usable texture while a producer or a native fence is pending. There is no
-blocking default frame acquisition.
-
-Canonical document input, IME and retained semantics are re-exported from
-Genet's renderer-free `document-session-api`. Text-input state and caret
-rectangles share that API too: logical viewport coordinates include page zoom
-and scroll; the host adds placement and applies device scale once. Selection
-uses UTF-16 offsets, while preedit retains its independent UTF-8 offsets.
-Publishing a live editor reserves an ordered clearing event so a full mailbox
-cannot strand geometry at hide or retirement. Native resource custody remains
-`grafting-frame`; imports remain Graft's job. `webcue` adds lifecycle and host
-protocol, rather than copying these types. The exact dependency revisions and
-limits of the executed proof are in [the receipt](docs/2026-10-22-proof.md).
-
-Requests use strictly increasing host IDs within a host-chosen owner and
-installation generation. Acceptance reserves a terminal event slot. Rejection
-accepts no work. An accepted operation produces exactly one completion, even
-if retirement occurs while observation events have filled the queue. Hosts
-must drain the final queue after `retire()` and retire their presenter when
-removing an installation. See [the protocol](docs/contract.md).
-
-`webcue::execution` provides host-owned accounting for commands sent to a
-host-supplied executor. It retains accepted work through transport backpressure,
-reports execution loss without replay, and distinguishes installation retirement
-from observed executor termination. The initial interface covers commands and
-ordered observations; full remote `Surface` controls and native frame transfer
-remain separate. The [execution-host plan](docs/2026-11-01-execution-host-plan.md)
-records the boundary and validation status. `support/execution-proof` contains a
-private worker-thread/process Genet document-command fixture; it is not a sandbox or a
-supported IPC protocol.
-
-`cue-netrender` offers an opt-in `scene-jobs` feature for complete owned scene
-snapshots and a `cpu` feature for Vello CPU jobs and a nonblocking `CpuFrame`
-inbox. Hosts supply scheduling; document controls keep their existing owner.
-The [CPU render-job contract](docs/2026-11-01-cpu-render-jobs.md) describes byte
-budgets, process-local resource identities, premultiplied pixels and stale-job
-refusal. The private proof's `cpu-raster` feature compares worker/helper pixels
-from an actual Genet text scene and exercises host receiving on Metal.
-
-The opt-in `hybrid` feature adds `HybridSceneSource` on a host device. Submission
-owns its encoder and queue ordering; frame polling only observes readiness.
-The [Hybrid contract](docs/2026-11-01-hybrid-render-jobs.md) covers single-flight
-backpressure, GPU error scopes, invalidation, cleanup fences and reconstruction.
-The proof's `hybrid-raster` feature enables native qualification independently of CPU.
-
-The [two-process Metal handoff](docs/2026-11-01-metal-frame-handoff.md) adds actual
-IOSurface capability transfer, producer GPU readiness, and tracked consumer GPU
-release. `webcue::frame_slots` bounds reuse; `GraftIoSurfaceImporter` waits for
-both final texture custody and a sealed queue fence. The proof's `metal-handoff`
-feature runs the same Genet Hybrid scene in a helper with two exportable slots.
-
-[Persistent render sessions](docs/2026-11-02-persistent-render-sessions.md) add
-host-owned job admission, reserved terminal outcomes, byte budgets and renderer
-incarnations. A document-owned publication clock survives renderer replacement.
-The CPU proof supports persistent local/process endpoints; the Metal proof renders
-changing scenes, resizes held-slot storage safely and replaces its renderer while
-an older imported frame remains retained. Classic and Hybrid local outputs share
-the same typed session vocabulary. Platform-native transfer remains with Graft.
-
-The [Linux Vulkan handoff](docs/2026-11-02-linux-vulkan-handoff.md) adds tracked
-linear RGBA8 DMA-BUF storage, explicit ownership release, and a private Linux
-process fixture under `vulkan-handoff`. Its qualification is recorded separately
-from the existing CPU and Metal paths.
-
-The [Windows DX12 handoff](docs/2026-11-04-windows-dx12-handoff.md) adds shared
-resource/fence custody, an independent consumer completion witness and a private
-persistent process fixture under `dx12-handoff`. `GraftDx12SurfaceImporter`
-requires final texture/view destruction before a lease can be returned. The
-fixture selects the same adapter LUID in both processes; qualification records
-AMD and NVIDIA runs separately from public pin availability and presentation.
-
-The private [`window-receiver` workload](docs/2026-11-04-window-presentation-pacing.md)
-adds a real FIFO receiving window, host-dispatched scrolling, resize, CPU load,
-retained-view custody and raw OS presentation feedback. It compares local Hybrid
-rendering with the persistent native process path on Metal, DX12 and Vulkan.
-The measured fresh-content 60 Hz target fails on all tested adapters; Windows
-DXGI polling also falls below the required timestamp coverage. This is a
-reproducible performance baseline, with native correctness gates recorded
-separately from pacing. See the [run instructions](support/execution-proof/WINDOW_RECEIVER.md).
-
-The opt-in [`scene-profile` diagnostics](docs/2026-11-04-scene-stage-profile.md)
-separate retained document preparation, snapshot encoding/validation, decoding
-and resource-ID rebinding. Repeated CPU probes and native process traces identify
-JSON processing of embedded font payloads as the dominant snapshot cost. The
-diagnostics preserve the existing codec, resource checks and supplier pins.
-
-[`Typed local scenes and renderer resource tables`](docs/2026-11-04-typed-scenes-and-resources.md)
-add owned scene delivery with shared immutable buffers and exact input accounting.
-Native persistent helpers transfer each distinct font/image payload once per
-renderer incarnation. Namespace, replay, pressure and custody checks remain
-separate from native frame-slot release. The complete byte path remains available
-for controls through the private receiver's `--byte-snapshots` option.
-
-Capabilities describe the installed adapter, including limitations; they do
-not inherit a supplier's theoretical maximum. Every feature requires an
-explicit supported, partial, or unavailable answer. The report also names the
-presentation direction, semantic protocol, backend identity, platform and
-build features. Initial construction and observed frame production are
-separate evidence states. Hosts can use the same report for engine selection
-and an inspector; routing policy remains with the host.
-
-## Executable checks
+The macOS `same-page-app` example opens one embedded page in either Scry or
+Weld. Both choices use the same host window, GPU device, presenter, and
+compositor. Select the engine by changing the final argument:
 
 ```sh
-cargo test --workspace --locked
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo fmt --check -p webcue -p wgpu-cue -p cue-genet -p cue-scry
+# Keep Cargo output outside the checkout; an existing CARGO_TARGET_DIR wins.
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/t/cargo-targets/wgpu-cue}"
+cargo build -p cue-scry --features same-page-demo --bin same-page-app --bin cue-same-page-helper
+cargo run -p cue-scry --features same-page-demo --bin bundle-same-page -- "$CARGO_TARGET_DIR/same-page"
+app="$CARGO_TARGET_DIR/same-page/same-page-app.app"
+codesign --force --deep --sign - \
+  --identifier made.merely.wgpu-cue.same-page \
+  --requirements '=designated => identifier "made.merely.wgpu-cue.same-page"' \
+  --timestamp=none "$app"
+open -n -F "$app" --args scry
+# Or:
+open -n -F "$app" --args weld
 ```
 
-The native checks are explicit because a missing GPU or desktop is not a pass:
+The candidate uses Weld 0.15.1 with CEF 156.7. The CEF build crate downloads the
+matching distribution automatically. To reuse one, set `CEF_PATH` to its
+containing directory, not to the framework itself. The bundler puts CEF's
+sandbox helper apps inside the application. Run the app bundle, not the binary
+inside it. Scry's live macOS capture needs Screen Recording permission; the
+`cpu-only` setting uses WebKit snapshots instead. Set `CUE_FRAME_TRANSFER` to
+`gpu-only` to reject CPU frames, or leave the default `prefer-gpu` to request a
+GPU route and accept a tagged CPU fallback. The sample initializes CEF before
+creating winit's event loop and closes the browser before shutting CEF down.
 
-```sh
-cargo test -p wgpu-cue --test presentation --locked -- --ignored --nocapture
-cargo test -p cue-genet --test retained --locked -- --ignored --nocapture
-cargo run -p cue-scry --example wk_receiver --locked
-# Linux: hardware Vulkan, EGL DMA-BUF import and GBM are required.
-cargo test -p wgpu-cue --test vulkan --locked -- --ignored --nocapture
-# Windows: hardware DX12 and the D3D12 debug layer are required.
-cargo test -p cue-execution-proof --features dx12-handoff,cpu-raster --test dx12_handoff --locked -- --include-ignored --test-threads=1
-```
+The host schedules engine polling and presentation at a configurable 60 Hz by
+default. `CUE_MAX_FPS` changes this scheduling cap from 1 to 240; it does not
+promise that an engine produces or presents that many new frames.
 
-The first two execute real Metal work on macOS. The Scry example creates a
-temporary private WKWebView window and exits after checking its receiving host. It uses
-asynchronous CPU snapshots and needs no screen-capture permission. Scry's
-native capture path is implemented but has not been qualified by that example.
-The initial 0.1.0 proof excluded product receiving. Inker/Pelt/Graphshell
-receiving is recorded in Mere's `design_docs/inker_docs/implementation_strategy/2026-10-22_shared_surface_receiving_plan.md`. Servo/Metal product receiving and retained Vulkan/Wayland receiving are
-recorded in `turnstone/design_docs/2026-08-25_browser_surface_implementation_plan.md`.
-The Linux native producer/import pass is tracked in
-`wgpu-graft/design_docs/2026-10-23_linux_native_cue_plan.md`; its shared importer
-accepts move-owned, producer-complete RGBA/BGRA DMA-BUFs with explicit layouts.
-Unsupported semaphore synchronization is refused, not treated as a sync file.
-Concrete CEF/Scry shared-native receiving, OS accessibility adapters and IME
-candidate-window placement retain separate qualification gates.
+This candidate currently needs Scry 0.7.3 and Weld 0.15.1 transfer-policy and
+shutdown APIs; neither version is published yet, so the root manifest patches
+them to their git `main` for now. `cue-genet` and `execution-proof` sit outside
+the main workspace because `genet-documents` is not on crates.io. The Servo
+adapter is its own workspace and uses `grafting::servo` from the unpublished
+grafting 0.6.4. Keep those implementation and supplier gates visible; they are
+not ready for a registry release. The example was
+compiled from Cue's real source through an external consumer with command-scoped
+patches to the local Scry and Weld candidates.
+
+## Frame delivery and performance
+
+Some engines return a frame that Cue uploads; others can render into a texture
+on the host's device. Native GPU frames are imported by the platform layer.
+When a new frame is not ready, the presenter can keep the last usable image on
+screen instead of blocking the host loop.
+
+The same-page app enforces the configurable 60 Hz scheduling cap above. The
+following are observed CPU-only samples on the same M4 macOS 26.5.1 desktop, using
+Cue's `made.merely.wgpu-cue.same-page` bundle and the shared page with its
+gradient and magenta marker. The desktop was locked, so the compositor output
+was copied to a host-owned texture for verification while the window surface
+was occluded. These rates are measured samples, not hardware-independent
+ceilings:
+
+| Engine and route | Interval | Fresh source frames | Verified page samples | Offscreen compositor passes | Window presents |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scry WKWebView, CPU snapshots | 12.002 s | 227 (18.91/s) | 7 | 461 (38.41/s) | 0 |
+| Weld CEF 156, CPU paint | 12.002 s | 327 (27.25/s) | 10 | 337 (28.08/s) | 0 |
+
+Each run's readback had a multi-color gradient, contrasting corners, and the
+expected magenta marker. Offscreen compositor passes and verified source
+samples are not window presents. A headed run with a live window and actual
+presents remains unmeasured for Cue's own bundle.
+
+On T-PC Linux, a WPE CPU-only consumer ran for 12.010 seconds and produced 51
+fresh CPU frames, of which 50 matched the marker and gradient signature.
+WebKitGTK 4.1 produced 158 fresh frames and verified 157 in 12.046 seconds.
+WebKitGTK 6 produced and verified 165 fresh frames in 12.010 seconds. The GTK
+checks used asynchronous CPU snapshots; they are frame-source results, not
+window presents.
+
+On that same T-PC host, Cue's WPE Vulkan importer returned 124 fresh GPU frames
+for `PreferGpu` and 125 for `GpuOnly` in about 12 seconds per run. Under OpenGL,
+`PreferGpu` returned 80 fresh CPU-fallback frames in 12.015 seconds. `GpuOnly`
+was rejected after 234 ms and returned no frames. These samples exercise Cue's
+observed transfer tags on the AMD Radeon Graphics (RADV RENOIR), Mesa 26.2.7;
+the changing page and imported textures were not displayed in a window. They
+are not rate ceilings or window-present measurements. The source and supplier
+candidate revisions are recorded in the dated plan and local test receipts.
+
+## Further reading
+
+- [Control and event contract](docs/contract.md)
+- [Host-side execution interface](docs/2026-11-01-execution-host-plan.md)
+- [CPU rendering jobs](docs/2026-11-01-cpu-render-jobs.md)
+- [GPU rendering jobs](docs/2026-11-01-hybrid-render-jobs.md)
+- [Current adapter and dependency plan](design_docs/2026-12-04_public-engine-adapters_plan.md)
+
+The deeper design notes document bounded queues, native texture ownership,
+synchronization, and platform qualification. Their guarantees are specific to
+the stated tests and platform; they do not imply an end-to-end performance
+guarantee for every Cue engine.

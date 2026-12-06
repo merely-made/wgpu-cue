@@ -340,4 +340,17 @@ impl TextureSource for GenetSurface {
         self.render_dirty = false;
         Ok(rendered)
     }
+
+    fn supports_transfer(&self, transfer: wgpu_cue::FrameTransfer) -> bool {
+        transfer != wgpu_cue::FrameTransfer::CpuOnly
+    }
+
+    fn actual_transfer(&self) -> Option<wgpu_cue::FrameTransfer> {
+        Some(wgpu_cue::FrameTransfer::GpuOnly)
+    }
+}
+impl wgpu_cue::Engine for GenetSurface {
+    fn source(&mut self) -> wgpu_cue::Source<'_> {
+        wgpu_cue::Source::HostDevice(self)
+    }
 }

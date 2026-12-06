@@ -1,8 +1,11 @@
+# Standalone workspace, excluded from the root one (see the root Cargo.toml).
+[workspace]
+
 [package]
 name = "cue-execution-proof"
 version = "0.1.0"
-edition.workspace = true
-license.workspace = true
+edition = "2024"
+license = "MPL-2.0"
 publish = false
 
 [features]
@@ -16,12 +19,12 @@ metal-handoff = ["hybrid-raster", "dep:wgpu-cue", "dep:genet-presenter", "dep:gr
 
 [dependencies]
 flate2 = { version = ">=1.1.10,<2.0.0", optional = true }
-winit = { version = "=0.30.13", optional = true }
-raw-window-handle = { version = "0.6", optional = true }
+winit = { version = ">=0.30.13,<0.31.0", optional = true }
+raw-window-handle = { version = ">=0.6.0,<0.7.0", optional = true }
 cue-genet = { path = "../../adapters/genet" }
-webcue.workspace = true
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+webcue = { version = ">=0.2.0,<0.3.0", path = "../../crates/webcue" }
+serde = { version = ">=1.0.229,<2.0.0", features = ["derive"] }
+serde_json = ">=1.0.154,<2.0.0"
 cue-netrender = { path = "../../adapters/netrender", optional = true }
 
 [build-dependencies]
@@ -30,29 +33,29 @@ cc = ">=1.9.0,<2.0.0"
 [target.'cfg(target_os = "macos")'.dependencies]
 pollster = { version = ">=1.0.1,<2.0.0", optional = true }
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-genet-presenter = { git = "https://github.com/merely-made/genet.git", branch = "main", optional = true }
-grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"], optional = true }
+genet-presenter = { version = ">=0.2.0,<0.3.0", optional = true }
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ash = { version = "0.38", optional = true }
-wayland-client = { version = "=0.31.15", features = ["system"], optional = true }
-wayland-backend = { version = "=0.3.17", features = ["client_system", "dlopen"], optional = true }
-wayland-protocols = { version = "=0.32.13", features = ["client"], optional = true }
+ash = { version = ">=0.38.0,<0.39.0", optional = true }
+wayland-client = { version = ">=0.31.15,<0.32.0", features = ["system"], optional = true }
+wayland-backend = { version = ">=0.3.17,<0.4.0", features = ["client_system", "dlopen"], optional = true }
+wayland-protocols = { version = ">=0.32.13,<0.33.0", features = ["client"], optional = true }
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"], optional = true }
-libc = {version = "0.2", optional = true}
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
+libc = {version = ">=0.2.0,<0.3.0", optional = true}
 pollster = {version = ">=1.0.1,<2.0.0", optional = true}
 
 [dev-dependencies]
 pollster = ">=1.0.1,<2.0.0"
 wgpu-cue = { path = "../../crates/wgpu-cue" }
-genet-presenter = { git = "https://github.com/merely-made/genet.git", branch = "main" }
+genet-presenter = { version = ">=0.2.0,<0.3.0" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30"], optional = true }
+grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
 pollster = {version = ">=1.0.1,<2.0.0", optional = true}
-windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Direct3D12", "Win32_System_Threading", "Win32_Security", "Win32_System_Com", "Win32_Security_Cryptography", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Performance"] }
+windows = { version = ">=0.62.0,<0.63.0", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Direct3D12", "Win32_System_Threading", "Win32_Security", "Win32_System_Com", "Win32_Security_Cryptography", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Performance"] }
 
 [[bin]]
 name = "cue-window-receiver"
@@ -68,3 +71,7 @@ required-features = ["scene-profile"]
 name = "cue-renderer-profile"
 path = "src/bin/renderer_profile.rs"
 required-features = ["window-receiver", "scene-profile"]
+
+[patch.crates-io]
+webcue = { path = "../../crates/webcue" }
+wgpu-cue = { path = "../../crates/wgpu-cue" }
