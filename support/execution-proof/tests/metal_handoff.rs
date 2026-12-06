@@ -7,7 +7,7 @@ use std::{
 };
 use webcue::*;
 use wgpu_cue::*;
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{hybrid::HybridSceneSource, scene_job::*};
 #[path = "metal_handoff/persistent_renderer.rs"]
 mod persistent_renderer;

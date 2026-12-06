@@ -2,7 +2,7 @@
 //! CPU attribution probe, not a rendering or presentation qualification.
 use std::{path::PathBuf, sync::Arc};
 use webcue::{Input, Viewport};
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{
     netrender::Scene,
     scene_job::{RenderLimits, SceneSnapshot},

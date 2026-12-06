@@ -18,7 +18,7 @@ sparse GPU implementation, not another renderer family requiring another process
 | GPU / Hybrid | `HybridSession` owns CPU sources/caches, GPU textures and renderer resources on one supplied device/queue | `HybridSceneSource` keeps the session intact with the GPU owner and explicitly submits before polling readiness. CPU preparation is a possible future worker boundary, not an existing process-transfer contract. | Opt-in host-device adapter; a remote GPU owner still needs native-frame transfer. |
 | CPU | `CpuSession` owns source/derived resources and produces a fresh CPU pixmap without a GPU | A local worker or helper process can own the raster session. Provider-internal parallelism still needs a shared CPU budget. | Opt-in `CpuSceneSource` returns owned premultiplied `CpuFrame`; the host may upload those pixels. |
 
-`cue-netrender::SceneRasterizer` implements Classic. The opt-in `cpu` feature adds
+`genet_cue::SceneRasterizer` (in Genet) implements Classic. The opt-in `cpu` feature adds
 the CPU path and its locked supplier closure. `scene-jobs` exposes the shared owned
 scene boundary without enabling CPU. The default feature set remains empty;
 choosing a presentation mode does not construct or qualify another adapter.

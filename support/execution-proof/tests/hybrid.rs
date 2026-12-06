@@ -6,7 +6,7 @@ use std::{
 };
 use webcue::*;
 use wgpu_cue::*;
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::netrender::vello_backends::{
     BackendAdmissionError, SparseSessionError, VelloBackend,
 };
@@ -238,7 +238,7 @@ fn actual_genet_scene_renders_on_host_and_survives_renderer_reconstruction() {
         .unwrap();
         let scene = snapshot.decode(RenderLimits::default()).unwrap();
         let mut classic =
-            wgpu_cue_netrender::SceneRasterizer::new(core.renderer().wgpu_device.core.clone())
+            genet_cue::SceneRasterizer::new(core.renderer().wgpu_device.core.clone())
                 .unwrap();
         let texture = loop {
             if let Rendered::Changed(frame) = classic.render(&cx, &scene, stamp).unwrap() {
@@ -406,7 +406,8 @@ fn foreign_devices_and_unsupported_sampling_are_refused_without_draw_submission(
 fn classic_and_hybrid_use_the_same_render_session_vocabulary() {
     use std::collections::VecDeque;
     use webcue::execution::{ExecutionId, SendStatus, StopOutcome};
-    use wgpu_cue_netrender::{SceneRasterizer, render_session::*};
+    use genet_cue::SceneRasterizer;
+    use wgpu_cue_netrender::render_session::*;
     struct Endpoint {
         jobs: VecDeque<RenderRequest>,
         replies: VecDeque<RenderReply<TextureFrame>>,

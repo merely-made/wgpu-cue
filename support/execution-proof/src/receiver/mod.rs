@@ -10,7 +10,7 @@ use std::{
 };
 use webcue::*;
 use wgpu_cue::*;
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{
     render_session::RenderClock,
     scene_job::{RenderLimits, SceneSnapshot},

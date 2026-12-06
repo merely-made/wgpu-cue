@@ -7,7 +7,7 @@ use std::{
 };
 use webcue::{execution::*, *};
 use wgpu_cue::*;
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{hybrid::HybridSceneSource, render_session::*, scene_job::*};
 fn viewport(width: u32, height: u32) -> Viewport {
     Viewport {

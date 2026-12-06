@@ -57,7 +57,7 @@ This command interface intentionally does not implement `Surface`: remote input,
 visibility, semantic actions, time advancement and frames need their own admission
 and lifecycle contracts. Genet's canonical document semantics remain in
 `document-session-api`; native handle custody and synchronization remain with Graft.
-The extracted `cue-genet::GenetDocument` owns the same static commands used by the
+The extracted `genet_cue::GenetDocument` (Genet's `genet-cue` crate) owns the same static commands used by the
 local surface, with CPU layout preparation separated from GPU presentation.
 The private proof's local transport constructs and runs that component on its
 owning worker thread. Admission and stop requests use bounded channels and do

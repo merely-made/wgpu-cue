@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 use webcue::{execution::*, *};
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{render_session::*, scene_job::*};
 fn scope() -> Scope {
     Scope {

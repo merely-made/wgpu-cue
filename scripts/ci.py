@@ -54,10 +54,8 @@ def main():
     servo = ["--manifest-path", "adapters/servo/Cargo.toml", "--features", "servo"]
     graph(*servo)
     cargo("test", *servo)
-    # cue-genet and execution-proof are their own workspaces too: they need
-    # genet-documents, which is not on crates.io, so these fail until it is.
-    for manifest in ("adapters/genet/Cargo.toml", "support/execution-proof/Cargo.toml"):
-        cargo("check", "--manifest-path", manifest, "--all-targets")
+    # execution-proof is its own workspace too: it takes genet-cue from Genet git.
+    cargo("check", "--manifest-path", "support/execution-proof/Cargo.toml", "--all-targets")
     cargo("build", "--workspace", "--examples")
     # GTK 3 and 4 own different event loops and may not link together. Build
     # each platform adapter on its own, rather than enabling every feature.

@@ -2,7 +2,7 @@
 #![cfg(feature = "cpu-raster")]
 use std::path::Path;
 use webcue::*;
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{Scene, cpu::*};
 
 fn viewport() -> Viewport {
@@ -127,7 +127,7 @@ fn rendered_cpu_frame_uploads_unchanged_to_host_device() {
     // bounded fixture checks its canvas and text, not general backend parity.
     let scene = job.snapshot.decode(RenderLimits::default()).unwrap();
     let mut classic =
-        wgpu_cue_netrender::SceneRasterizer::new(core.renderer().wgpu_device.core.clone()).unwrap();
+        genet_cue::SceneRasterizer::new(core.renderer().wgpu_device.core.clone()).unwrap();
     let context = host.context(viewport()).unwrap();
     let texture = loop {
         if let Rendered::Changed(frame) = classic.render(&context, &scene, job.stamp).unwrap() {

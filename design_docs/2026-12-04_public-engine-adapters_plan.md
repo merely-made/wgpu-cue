@@ -145,12 +145,13 @@ observed source-frame, host-transfer, and offscreen-compositor rates above.
   feature off. It now uses `grafting::servo` (grafting 0.6.4, which absorbed
   `grafting-servo`). Until 0.6.4 is on crates.io, its manifest patches
   `grafting` and `grafting-frame` to `wgpu-graft` git `main`.
-- `cue-genet` lives outside the main workspace; its destination is pending
-  (proposed: genet `components/genet-cue-host`, crate `genet-cue`). It needs
-  `genet-documents`, which is not on crates.io, and that needs a Netrender
-  0.3.0 release first (`SceneOp` gained a variant and Netrender re-exports
-  Vello 0.12 types). `cue-execution-proof` depends on it and is a separate
-  workspace for the same reason. Neither was compiled in this pass.
+- `cue-genet` moved to Genet as `components/genet-cue-host`, crate
+  `genet-cue` (2026-12-05), with `SceneRasterizer` from `cue-netrender`.
+  `genet-documents` still needs a Netrender 0.3.0 release before it can be
+  published (`SceneOp` gained a variant and Netrender re-exports Vello 0.12
+  types). `cue-execution-proof` stays a separate workspace and takes
+  `genet-cue` from Genet git, patching the shared Genet and Netrender crates
+  to git so its graph holds one copy of each.
 - The local Genet checkout does not build against the cached Netrender git
   source: `genet-render` calls `paint_list_render::translate_live_paint_list`,
   which that Netrender revision lacks.

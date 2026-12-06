@@ -9,7 +9,7 @@ use std::{
 };
 use webcue::{Input, Scope, Viewport, execution::ExecutionId};
 use wgpu_cue::{GpuHost, wgpu};
-use wgpu_cue_genet::{GenetDocument, HeldResources};
+use genet_cue::{GenetDocument, HeldResources};
 use wgpu_cue_netrender::{
     netrender::{
         ImageData, Scene, SceneOp,

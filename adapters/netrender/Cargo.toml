@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
-description = "Retained Netrender scenes on a Cue host device with private quality state"
+description = "Netrender scene jobs and CPU or hybrid frames for Cue hosts"
 license.workspace = true
 publish = true
 

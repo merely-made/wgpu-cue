@@ -2,10 +2,9 @@
 resolver = "3"
 members = ["crates/webcue", "crates/wgpu-cue", "adapters/scry", "adapters/weld", "adapters/netrender"]
 # Each excluded crate is its own workspace. cue-servo: Servo 0.8 pins
-# icu_collections 2.1 while Genet's Livery needs 2.4. cue-genet and
-# execution-proof (which uses it) need genet-documents, which is not on
-# crates.io; cue-genet is leaving for the genet repo.
-exclude = ["adapters/servo", "adapters/genet", "support/execution-proof"]
+# icu_collections 2.1 while Genet's Livery needs 2.4. execution-proof uses
+# Genet's genet-cue (formerly cue-genet), which comes from Genet git.
+exclude = ["adapters/servo", "support/execution-proof"]
 
 [workspace.package]
 version = "0.1.2"

@@ -22,7 +22,7 @@ approved.
 | `cue-scry` | Scry web views | WKWebView on macOS, WebView2 on Windows, WPE and WebKitGTK 4.1/6 on Linux; WK CPU snapshots and WPE CPU snapshots have Cue-level page checks |
 | `cue-weld` | CEF browser surfaces | macOS, Windows, and Linux |
 | `cue-netrender` | Netrender output | Shared `wgpu` 30 row |
-| `cue-genet` | Genet document sessions | Adapter present outside the main workspace; needs unpublished `genet-documents` |
+| `genet-cue` | Genet document sessions | Lives in the [Genet repository](https://github.com/merely-made/genet) (`components/genet-cue-host`) |
 | `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); needs grafting 0.6.4 `servo`, unpublished |
 
 The platform list describes Cue adapter code, not blanket qualification for
@@ -89,8 +89,9 @@ promise that an engine produces or presents that many new frames.
 
 This candidate currently needs Scry 0.7.3 and Weld 0.15.1 transfer-policy and
 shutdown APIs; neither version is published yet, so the root manifest patches
-them to their git `main` for now. `cue-genet` and `execution-proof` sit outside
-the main workspace because `genet-documents` is not on crates.io. The Servo
+them to their git `main` for now. The Genet adapter is `genet-cue` in the Genet
+repository; `execution-proof` sits outside the main workspace and takes it from
+Genet git. The Servo
 adapter is its own workspace and uses `grafting::servo` from the unpublished
 grafting 0.6.4. Keep those implementation and supplier gates visible; they are
 not ready for a registry release. The example was
