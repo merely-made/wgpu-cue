@@ -22,7 +22,7 @@ flate2 = { version = ">=1.1.10,<2.0.0", optional = true }
 winit = { version = ">=0.30.13,<0.31.0", optional = true }
 raw-window-handle = { version = ">=0.6.0,<0.7.0", optional = true }
 genet-cue = { git = "https://github.com/merely-made/genet.git", branch = "main" }
-webcue = { version = ">=0.2.0,<0.3.0", path = "../../crates/webcue" }
+webcue = { version = ">=0.2.1,<0.3.0", path = "../../crates/webcue" }
 serde = { version = ">=1.0.229,<2.0.0", features = ["derive"] }
 serde_json = ">=1.0.154,<2.0.0"
 cue-netrender = { path = "../../adapters/netrender", optional = true }

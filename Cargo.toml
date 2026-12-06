@@ -15,11 +15,11 @@ authors = ["Mark AB (markik)"]
 repository = "https://github.com/merely-made/wgpu-cue"
 
 [workspace.dependencies]
-webcue = { version = ">=0.2.0,<0.3.0", path = "crates/webcue" }
+webcue = { version = ">=0.2.1,<0.3.0", path = "crates/webcue" }
 grafting-frame = { version = ">=0.1.1,<0.2.0" }
 accesskit = { version = ">=0.25.1,<0.26.0", features = ["serde"] }
 document-session-api = { version = ">=0.2.0,<0.3.0" }
-netrender = { version = ">=0.2.0,<0.3.0" }
+netrender = { version = ">=0.3.0,<0.4.0" }
 wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }
 
 [patch.crates-io]

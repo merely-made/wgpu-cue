@@ -17,7 +17,7 @@ cef-runtime = ["welding/cef-runtime"]
 
 [dependencies]
 webcue.workspace = true
-wgpu-cue = { path = "../../crates/wgpu-cue", version = "0.1.4" }
+wgpu-cue = { path = "../../crates/wgpu-cue", version = ">=0.2.0,<0.3.0" }
 wgpu.workspace = true
 welding = { version = ">=0.15.1,<0.16.0", default-features = false, features = ["wgpu-30"] }
 dpi = ">=0.1.0,<0.2.0"

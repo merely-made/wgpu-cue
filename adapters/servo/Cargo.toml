@@ -20,8 +20,8 @@ default = []
 servo = ["dep:grafting"]
 
 [dependencies]
-webcue = { version = ">=0.2.0,<0.3.0", path = "../../crates/webcue" }
-wgpu-cue = { path = "../../crates/wgpu-cue", version = "0.1.4" }
+webcue = { version = ">=0.2.1,<0.3.0", path = "../../crates/webcue" }
+wgpu-cue = { path = "../../crates/wgpu-cue", version = ">=0.2.0,<0.3.0" }
 wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }
 accesskit = { version = ">=0.25.1,<0.26.0", features = ["serde"] }
 serde_json = ">=1.0.0,<2.0.0"

@@ -14,7 +14,7 @@ name = "wgpu_cue_scry"
 
 [dependencies]
 webcue.workspace = true
-wgpu-cue = { path = "../../crates/wgpu-cue", version = "0.1.4" }
+wgpu-cue = { path = "../../crates/wgpu-cue", version = ">=0.2.0,<0.3.0" }
 cue-weld = { path = "../weld", version = "0.1.2", default-features = false, optional = true }
 
 [features]
