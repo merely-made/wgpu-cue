@@ -1,5 +1,55 @@
 # wgpu-cue
 
+One host loop for several embedded browser engines. Cue gives a `wgpu` app a
+single set of browser controls (navigation, input, page events, capability
+reports) and a single presenter for frames, and adapters plug each engine into
+it: system web views through Scry, Chromium through Weld, Servo through Graft,
+Genet documents, and Netrender scenes. Swapping engines changes the
+constructor, not the host.
+
+| Crate | Engine | Platforms |
+| --- | --- | --- |
+| [`webcue`](crates/webcue) | Engine-free control and event interface | Any |
+| [`wgpu-cue`](crates/wgpu-cue) | Host device, presenter, native-frame import | Metal (macOS), DX12 (Windows), Vulkan (Linux) |
+| [`cue-scry`](adapters/scry) | System web views via [Scry](https://github.com/merely-made/wgpu-scry) | WKWebView, WebView2, WPE, WebKitGTK 4.1 and 6 |
+| [`cue-weld`](adapters/weld) | Chromium via [Weld](https://github.com/merely-made/wgpu-weld) | macOS, Windows, Linux |
+| [`cue-netrender`](adapters/netrender) | Netrender scenes, CPU or hybrid | Wherever `wgpu` 30 runs |
+| [`genet-cue`](https://github.com/merely-made/genet/tree/main/components/genet-cue-host) | Genet documents (in the Genet repository) | Native targets |
+| [`cue-servo`](adapters/servo) | Servo via [Graft](https://github.com/merely-made/wgpu-graft) | Own workspace; not yet on crates.io |
+
+```toml
+[dependencies]
+wgpu-cue = "0.3"
+cue-weld = { version = "0.1", features = ["cef-runtime"] }   # or cue-scry, ...
+```
+
+```rust,ignore
+// Each adapter implements webcue::Surface (controls) and wgpu_cue::Engine (frames).
+let mut engine = wgpu_cue_weld::WeldSurface::new(producer, scope, viewport)?;
+// Each frame; Ok(None) means no new frame yet.
+let presented = presenter.present_engine(&host, &mut engine, viewport, &mut importer)?;
+```
+
+The host owns the device and the loop; when an engine has no new frame the
+presenter keeps the last good one on screen instead of blocking.
+
+## Known limits
+
+- Cue targets `wgpu` 30 only.
+- Engines differ in what they support; each adapter reports its own
+  capabilities rather than faking parity. See the
+  [control contract](docs/contract.md).
+- Measured frame rates so far are frame-source and offscreen-compositor
+  samples; a headed run counting real window presents has not been measured.
+- The same-page demo that switches between Scry and Weld in one window is
+  macOS only.
+- `genet-cue` 0.1.0 does not build for `wasm32`.
+
+Measured samples, platform runs and the adapter plan are under
+[Status and history](#status-and-history).
+
+## Status and history
+
 Use one set of browser controls and one `wgpu` presentation loop with different
 embedded browser engines. Cue adapters translate each engine's controls and
 frames into a shared interface. The host creates the engine, sends input and
