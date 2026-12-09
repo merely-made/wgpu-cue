@@ -305,6 +305,8 @@ impl ApplicationHandler for App {
                 else {
                     panic!("AppKit window required")
                 };
+                // SAFETY: called on winit's main thread; `self.window` keeps this NSView
+                // alive and `App`'s `Drop` retires the engine before the window.
                 let producer = unsafe {
                     scrying::WkWebViewProducer::new(
                         handle.ns_view.as_ptr(),
@@ -436,6 +438,14 @@ impl ApplicationHandler for App {
             return;
         }
         event_loop.set_control_flow(ControlFlow::Poll);
+    }
+}
+
+impl Drop for App {
+    fn drop(&mut self) {
+        // The engine borrows the window's native view and the CEF runtime; retire it
+        // before field order drops `window` and `weld_runtime`.
+        self.engine.take();
     }
 }
 

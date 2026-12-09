@@ -121,6 +121,8 @@ fn vulkan_owned_frame_pixels_and_refusals() {
         context.clone(),
         dpi::PhysicalSize::new(32, 32),
     );
+    // SAFETY: the context was made current on this thread above and its bound
+    // surface is live, so these GL calls target a valid framebuffer.
     unsafe {
         context.glow_gl.clear_color(0.5, 0., 0., 0.5);
         context.glow_gl.clear(glow::COLOR_BUFFER_BIT);

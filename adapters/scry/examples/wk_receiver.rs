@@ -51,7 +51,9 @@ mod native {
             let RawWindowHandle::AppKit(handle) = window.window_handle().unwrap().as_raw() else {
                 panic!("AppKit required")
             };
-            // The live owned window retains this NSView until after the producer is dropped.
+            // SAFETY: called from winit's main-thread `resumed`; the owned window keeps
+            // this NSView alive, and `surface` (holding the producer) is declared before
+            // `window` and taken on close, so the producer drops first.
             let producer = unsafe {
                 scrying::WkWebViewProducer::new(
                     handle.ns_view.as_ptr(),
