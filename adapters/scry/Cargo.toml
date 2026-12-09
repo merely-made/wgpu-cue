@@ -76,3 +76,6 @@ required-features = ["same-page-base"]
 name = "bundle-same-page"
 path = "src/bin/bundle_same_page.rs"
 required-features = ["same-page-base"]
+
+[lints]
+workspace = true

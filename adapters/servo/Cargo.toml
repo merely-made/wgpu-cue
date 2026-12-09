@@ -1,6 +1,13 @@
 # Standalone workspace, excluded from the root one (see the root Cargo.toml).
 [workspace]
 
+[workspace.lints.clippy]
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+missing_safety_doc = "warn"
+undocumented_unsafe_blocks = "warn"
+too_many_lines = "warn"
+
 [package]
 name = "cue-servo"
 version = "0.1.2"
@@ -31,3 +38,6 @@ grafting = { version = ">=0.6.4,<0.7.0", default-features = false, features = ["
 [patch.crates-io]
 webcue = { path = "../../crates/webcue" }
 wgpu-cue = { path = "../../crates/wgpu-cue" }
+
+[lints]
+workspace = true
