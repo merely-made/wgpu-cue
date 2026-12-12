@@ -155,7 +155,7 @@ own PID file. For a macOS app bundle, put the absolute directory in
 `Contents/Resources/profile-directory.txt`; both frozen executables read it.
 The profile path is private diagnostic configuration, not a document capability.
 
-The [compact receipt](../receipts/2026-11-04-scene-profile/summary.json) retains
+The [compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-04-scene-profile/summary.json) retains
 stage distributions, raw/binary hashes, source identity and workload status.
 Raw evidence is under `/Users/markik/Code/output/cue-scene-profile/`, including
 three CPU runs per host, source1 manifest/archive, frozen Mac binaries/apps,

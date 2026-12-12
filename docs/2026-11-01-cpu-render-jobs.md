@@ -86,7 +86,7 @@ the frame's alpha representation.
 
 ## Qualification and additional paths
 
-The [qualification receipt](../receipts/2026-11-01-cpu-render/README.md) records
+The [qualification receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-cpu-render/README.md) records
 worker/helper pixel equality for a Genet-prepared text scene, CPU-frame upload and
 readback, Classic rendering of the identical scene, stale-frame rejection, owned
 images, and resource limits. The proof protocol names the exact Netrender schema

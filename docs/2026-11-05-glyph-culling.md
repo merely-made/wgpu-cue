@@ -98,6 +98,6 @@ three, with no Windows diagnostics.
 
 The lock moves 26 source records to Netrender `eb833a26` and Genet `de14e67c`
 (manifest pins only, above `aead381`). Package versions and the Vello, Graft and
-wgpu cohort are unchanged. The [compact receipt](../receipts/2026-11-05-glyph-culling/summary.json)
+wgpu cohort are unchanged. The [compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-05-glyph-culling/summary.json)
 holds per-case distributions, binary hashes, load records and window summaries.
 Raw evidence is under `Code/output/cue-glyph-cull/` on each host.

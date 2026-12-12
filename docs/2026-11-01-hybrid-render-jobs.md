@@ -82,7 +82,7 @@ the host and Graft adapters.
 
 ## Qualification
 
-The [receipt](../receipts/2026-11-01-hybrid-render/README.md) records a real Genet
+The [receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-hybrid-render/README.md) records a real Genet
 text scene, premultiplied transparent geometry and owned images, single-flight
 backpressure, no redraw during polling, stale-job refusal, typed bilinear-repeat
 refusal, resource limits and renderer reconstruction while the document remains

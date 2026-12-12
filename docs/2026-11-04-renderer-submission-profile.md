@@ -192,7 +192,7 @@ handoff fixtures. A bounded stack capture can select one case:
 
 The existing receiving-window fixture collects production spans with its normal
 profile directory setting. It does not use diagnostic cache policies or interning.
-The [compact receipt](../receipts/2026-11-04-renderer-profile/summary.json) retains
+The [compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-04-renderer-profile/summary.json) retains
 source and raw-file hashes, per-case distributions/repetition medians, native
 window results and qualification limits. Raw evidence is retained under
 `/Users/markik/Code/output/cue-renderer-profile/`; earlier source2 Linux trials

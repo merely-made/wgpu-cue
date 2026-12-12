@@ -94,7 +94,7 @@ existing local surface, a bounded cooperative worker, and the supervised native
 helper. It prepares CPU layout before finding text. The stalled-helper fixture
 observes an explicit hold witness before requesting termination and reaping it.
 
-[Qualification receipt](../receipts/2026-11-01-execution-host/README.md):
+[Qualification receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-execution-host/README.md):
 
 - 33 focused command, lifecycle and framing tests passed, including local/process
   command parity, nonblocking local admission/stop, helper termination and reaping.

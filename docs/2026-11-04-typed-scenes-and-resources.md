@@ -186,7 +186,7 @@ Raw evidence is retained at `/Users/markik/Code/output/cue-typed-resources/`.
 the final Mac-only release-order repair. Final source5 builds on Linux/Windows
 produce executables byte-identical to their measured source4 binaries, and their
 strict Clippy gates are refreshed. Mac measurements use source5 frozen apps. Earlier source
-attempts and controls are preserved separately. The [compact receipt](../receipts/2026-11-04-typed-resources/summary.json) contains raw
+attempts and controls are preserved separately. The [compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-04-typed-resources/summary.json) contains raw
 and executable hashes, workload status, table statistics and pacing distributions.
 Receipt caps are 600 MB on Mac, including APFS-cloned apps, and 60 MB on each
 remote. No new Cargo home or compiler-cache lane was created.

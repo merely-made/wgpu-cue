@@ -174,7 +174,7 @@ DX12 adapter for both halves. Add `--reverse` for the second repetition. Long
 stack captures can select a case with `--only document/table-current/clear-both`
 and `--frames 512`. Both private helper/receiver executables must match their cohort.
 
-The [compact receipt](../receipts/2026-11-05-font-admission/summary.json) contains
+The [compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-05-font-admission/summary.json) contains
 raw/source/binary hashes, reference-pixel hashes, paired distributions, invariant
 checks and native results. Raw evidence is retained at
 `/Users/markik/Code/output/cue-font-admission/`. Receipt budgets are 500 MB Mac and

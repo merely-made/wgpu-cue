@@ -88,7 +88,7 @@ Windows rows are the partial reconstructed samples described above.
 
 Raw distributions include maxima, acquisition/prepare/update time, observed
 refresh misses, content counts, viewport history and validation results in the
-[compact receipt](../receipts/2026-11-04-window-pacing/summary.json). Every final
+[compact receipt](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-04-window-pacing/summary.json). Every final
 run records `workload_completed: true`, no runtime error, no uncaptured wgpu
 validation errors and zero final imports. All four process runs reach the
 expected two-import bound. All eight return exit 1 for the failed pacing gate;

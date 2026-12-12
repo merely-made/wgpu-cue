@@ -154,11 +154,11 @@ remain unchanged. Backend selection and fallback continue to require host policy
 - [Source registry and ID scope](https://github.com/merely-made/netrender/blob/66b2f72e9e0785819139739cc4503bf1e8766de9/netrender/src/vello_backends/fragments.rs)
 - [Current Cue rasterizer](../adapters/netrender/src/lib.rs)
 
-The initial [command qualification](../receipts/2026-11-01-execution-host/README.md)
+The initial [command qualification](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-execution-host/README.md)
 covered 33 tests and four Metal fixtures. The
-[CPU qualification](../receipts/2026-11-01-cpu-render/README.md) adds owned-scene
+[CPU qualification](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-cpu-render/README.md) adds owned-scene
 worker/helper rasterization and host receiving. GPU/Hybrid admission and native
 frame transport remain separate boundaries; the recorded CPU/Classic scene
 comparison does not establish general backend parity.
-The [Hybrid qualification](../receipts/2026-11-01-hybrid-render/README.md) adds the
+The [Hybrid qualification](https://github.com/merely-made/wgpu-cue/blob/bc5bbf7dd67cc53b2c112c40edb0fdf2c7cedbae/receipts/2026-11-01-hybrid-render/README.md) adds the
 same-snapshot three-backend comparison and local GPU-owner lifecycle evidence.
