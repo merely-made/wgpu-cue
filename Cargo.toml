@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/webcue", "crates/wgpu-cue", "adapters/scry", "adapters/weld", "adapters/netrender"]
-# Each excluded crate is its own workspace. cue-servo: Servo 0.8 pins
+# Each excluded crate is its own workspace. cue-servo: Servo 0.9 pins
 # icu_collections 2.1 while Genet's Livery needs 2.4. execution-proof uses
 # Genet's genet-cue (formerly cue-genet) from crates.io.
 exclude = ["adapters/servo", "support/execution-proof"]

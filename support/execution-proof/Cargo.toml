@@ -41,7 +41,7 @@ cc = ">=1.9.0,<2.0.0"
 pollster = { version = ">=1.0.1,<2.0.0", optional = true }
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
 genet-presenter = { version = ">=0.3.0,<0.4.0", optional = true }
-grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
+grafting = { version = ">=0.7.0,<0.8.0", default-features = false, features = ["wgpu-30"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ash = { version = ">=0.38.0,<0.39.0", optional = true }
@@ -49,7 +49,7 @@ wayland-client = { version = ">=0.31.15,<0.32.0", features = ["system"], optiona
 wayland-backend = { version = ">=0.3.17,<0.4.0", features = ["client_system", "dlopen"], optional = true }
 wayland-protocols = { version = ">=0.32.13,<0.33.0", features = ["client"], optional = true }
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
+grafting = { version = ">=0.7.0,<0.8.0", default-features = false, features = ["wgpu-30"], optional = true }
 libc = {version = ">=0.2.0,<0.3.0", optional = true}
 pollster = {version = ">=1.0.1,<2.0.0", optional = true}
 
@@ -60,7 +60,7 @@ genet-presenter = { version = ">=0.3.0,<0.4.0" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 wgpu-cue = { path = "../../crates/wgpu-cue", optional = true }
-grafting = { version = ">=0.6.2,<0.7.0", default-features = false, features = ["wgpu-30"], optional = true }
+grafting = { version = ">=0.7.0,<0.8.0", default-features = false, features = ["wgpu-30"], optional = true }
 pollster = {version = ">=1.0.1,<2.0.0", optional = true}
 windows = { version = ">=0.62.0,<0.63.0", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Direct3D12", "Win32_System_Threading", "Win32_Security", "Win32_System_Com", "Win32_Security_Cryptography", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Performance"] }
 

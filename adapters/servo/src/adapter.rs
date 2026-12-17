@@ -106,7 +106,7 @@ impl ServoEngineSurface {
         let report = CapabilityReport::new(
             BackendIdentity {
                 engine: "servo.webview".into(),
-                version: Some("servo 0.8.0 / grafting::servo".into()),
+                version: Some("servo 0.9.0 / grafting::servo".into()),
                 platform: std::env::consts::OS.into(),
                 build_features: vec!["wgpu-30".into(), "servo".into()],
             },

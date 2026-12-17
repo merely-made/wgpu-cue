@@ -23,7 +23,7 @@ approved.
 | `cue-weld` | CEF browser surfaces | macOS, Windows, and Linux |
 | `cue-netrender` | Netrender output | Shared `wgpu` 30 row |
 | `genet-cue` | Genet document sessions | Lives in the [Genet repository](https://github.com/merely-made/genet) (`components/genet-cue-host`) |
-| `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); uses grafting 0.6.4 `servo` |
+| `cue-servo` | Servo views supplied by Graft | Own workspace (Servo's ICU line); uses grafting 0.7 `servo` |
 
 The platform list describes Cue adapter code, not blanket qualification for
 every engine and transfer route. Cue has a Windows Scry consumer compile check
@@ -91,7 +91,7 @@ This candidate needs Scry 0.8.0 and Weld 0.15.1 transfer-policy and shutdown
 APIs; both are published. The Genet adapter is `genet-cue` in the Genet
 repository; `execution-proof` sits outside the main workspace and takes it from
 crates.io. The Servo adapter is its own workspace and uses `grafting::servo`
-from grafting 0.6.4. Keep those implementation and supplier gates visible; they are
+from grafting 0.7. Keep those implementation and supplier gates visible; they are
 not ready for a registry release. The example was
 compiled from Cue's real source through an external consumer with command-scoped
 patches to the local Scry and Weld candidates.
