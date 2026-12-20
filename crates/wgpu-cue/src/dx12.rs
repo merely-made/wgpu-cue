@@ -1,11 +1,5 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Receiving adapter for host-validated, same-adapter DX12 publications.
 use crate::*;
 use webcue::grafting_frame::{FrameSync, OwnedNativeImage};
-/// The host transports the resource/fence pair and validates execution identity,
-/// adapter LUID and lease before import. Seal after the final submitted use,
-/// drop all texture/view aliases, and return only `poll_releases` stamps.
-/// Device loss or producer exit never grants allocation reuse.
 pub struct GraftDx12SurfaceImporter {
     scope: Scope,
     device_epoch: DeviceEpoch,
@@ -34,7 +28,6 @@ impl GraftDx12SurfaceImporter {
         release
             .seal(texture.as_ref().ok_or(Error::NotPending)?)
             .map_err(|e| Error::Backend(e.to_string()))?;
-        // Release our own alias only after recording the COMMON-state barrier.
         texture.take();
         Ok(())
     }

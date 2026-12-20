@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::{Error, Result};
 use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -109,8 +108,6 @@ pub struct BackendIdentity {
     pub platform: String,
     pub build_features: Vec<String>,
 }
-/// The effective installed adapter report, not the supplier's theoretical maximum.
-/// No Default: every feature must be named exactly once with explicit limitations.
 #[derive(Clone, Debug)]
 pub struct CapabilityReport {
     pub identity: BackendIdentity,

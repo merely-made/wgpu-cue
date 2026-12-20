@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use scrying::{
     NavigationEvent, WebSurfaceEvent, WebSurfaceFrame, WebSurfaceProducer, WkWebViewProducer,
 };
@@ -9,15 +8,11 @@ use wgpu_cue::{FrameTransfer, GpuHost, RenderContext, Rendered, TextureFrame};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WkFrames {
     Snapshot,
-    /// Caller-declared conventions of the configured capture pipeline.
     Native {
         alpha: Alpha,
         encoding: Encoding,
     },
 }
-/// Takes exclusive ownership of a concrete WKWebView producer. Its parent NSView
-/// must outlive this wrapper, as required by Scry's constructor. Construction,
-/// calls and destruction stay on the platform main thread.
 pub struct WkSurface {
     producer: WkWebViewProducer,
     protocol: Protocol,
@@ -41,8 +36,6 @@ fn backend(e: impl std::fmt::Display) -> Error {
     Error::Backend(e.to_string())
 }
 impl WkSurface {
-    /// Native mode requires capture already started with `start_capture_async`.
-    /// An unready capture yields no frame; it never falls back silently.
     pub fn new(
         producer: WkWebViewProducer,
         scope: Scope,
@@ -104,8 +97,6 @@ impl WkSurface {
             report_dirty: false,
         })
     }
-    /// Start Scry's asynchronous ScreenCaptureKit producer on the same wgpu
-    /// device Cue uses to present its imported texture.
     pub fn start_capture_async(&mut self, host: &GpuHost) -> Result<()> {
         self.protocol.ensure_live()?;
         if !matches!(self.mode, WkFrames::Native { .. }) || self.transfer == FrameTransfer::CpuOnly
@@ -236,7 +227,6 @@ impl WkSurface {
                 Err(e) => return Err(e),
             }
         }
-        // Bounded turn. The producer's authoritative queue is the only queue drained.
         for _ in 0..32 {
             let Some(event) = self.producer.poll_web_surface_event() else {
                 return Ok(true);

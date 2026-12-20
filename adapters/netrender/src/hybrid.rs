@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Host-device Hybrid rendering. Submission owns its encoder and target; frame
-//! polling never submits another draw or waits for GPU completion.
 use crate::scene_job::{RenderError, RenderLimits, RenderResult, SceneSnapshot, frame_bytes};
 use crate::scene_profile::measure;
 use netrender::vello_backends::{HybridSession, SparseResourceLimits, SparseTextLimits};
@@ -54,8 +51,6 @@ struct Pending {
     publish: bool,
 }
 
-/// A raster-only host-device surface. Document controls and process/resource
-/// authority remain with their existing owners. Scale-one complete scenes only.
 pub struct HybridSceneSource {
     scope: Scope,
     viewport: Viewport,
@@ -76,8 +71,6 @@ pub struct HybridSceneSource {
     retired: bool,
 }
 impl HybridSceneSource {
-    /// The trusted host supplies a device and its associated queue. Identity
-    /// checks bind later calls to that pair; they are not a GPU-object sandbox.
     pub fn new(scope: Scope, cx: &RenderContext<'_>, limits: RenderLimits) -> RenderResult<Self> {
         cx.viewport.validate()?;
         frame_bytes(cx.viewport.width, cx.viewport.height, limits)?;
@@ -187,8 +180,6 @@ impl HybridSceneSource {
         }
         Ok(())
     }
-    /// May be polled after retirement to observe completion of retained work.
-    /// This observes this adapter's submission, not all resource custody in a host.
     pub fn poll_idle(&mut self) -> Result<bool> {
         self.poll_gpu()?;
         Ok(self.pending.is_none() && self.initial_scopes.is_empty())
@@ -221,14 +212,10 @@ impl HybridSceneSource {
     pub fn in_flight(&self) -> bool {
         self.pending.is_some()
     }
-    /// Successfully admitted draws; cleanup fences after refusals are excluded.
     pub fn submitted_count(&self) -> u64 {
         self.submissions
     }
 
-    /// Explicit bounded CPU preparation, encoding and immediate submission. The
-    /// adapter creates all GPU objects on its owned device. An outstanding job
-    /// returns Backpressure until the host explicitly polls completion.
     pub fn submit(
         &mut self,
         cx: &RenderContext<'_>,
@@ -316,15 +303,10 @@ impl HybridSceneSource {
             content_revision: revision,
         };
         if let Err(error) = result {
-            // A late provider error can follow staged image uploads. Flush and
-            // fence those writes even though no draw was admitted. Revision and
-            // draw counters remain unchanged; this target can never publish.
             self.queue.submit([]);
             self.track(texture, stamp, guards, false);
             return Err(RenderError::Raster(error));
         }
-        // This MUST precede another HybridSession::render: provider queue writes
-        // mutate shared buffers used by the encoder just recorded.
         let commands = measure("hybrid.finish_encoder", 0, || encoder.finish());
         measure("hybrid.queue_submit", 0, || self.queue.submit([commands]));
         measure("hybrid.track_completion", 0, || {

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Complete owned scenes at the boundary before renderer-specific preparation.
 use crate::scene_profile::measure;
 use netrender::{Scene, SceneOp};
 use std::{
@@ -115,10 +113,6 @@ impl Write for Limited {
     }
 }
 
-/// A complete owned snapshot in the pinned Netrender serde format. Resource IDs
-/// are job-local; bytes confer no origin/storage/resource authorization. The host
-/// must resolve grants before capture. Decoding is for trusted, bounded inputs,
-/// not a hostile-data parser sandbox or a stable cross-version wire standard.
 #[derive(Clone, Debug)]
 pub struct SceneSnapshot {
     bytes: OnceLock<Arc<[u8]>>,
@@ -130,12 +124,6 @@ pub struct SceneSnapshot {
     resource_bytes: usize,
 }
 impl SceneSnapshot {
-    /// Own a validated scene. Payload buffers remain shared and immutable. The
-    /// resource-free structure still round-trips through the pinned parser so
-    /// malformed fields cannot bypass the byte path's checks. Exact full-wire
-    /// accounting is retained; full resource JSON is created only on bytes().
-    /// IDs are minted on capture; decoded clones share those immutable owners.
-    /// Byte snapshots continue to mint IDs on each decode.
     pub fn capture_owned(mut scene: Scene, limits: RenderLimits) -> RenderResult<Self> {
         measure("typed.capture", 0, || {
             let resource_bytes = closed_resources(&scene, limits)?;
@@ -200,7 +188,6 @@ impl SceneSnapshot {
             bytes.into()
         })
     }
-    /// Exact full JSON size, including resources, without forcing serialization.
     pub fn accounted_bytes(&self) -> usize {
         self.encoded_len
     }
@@ -237,9 +224,6 @@ impl SceneSnapshot {
                 closed_resources(&scene, limits)
             })?;
             measure("decode.rebind_resources", self.resource_bytes, || {
-                // Netrender capture preserves Blob IDs for deterministic replay. A new
-                // execution namespace must mint fresh IDs before using renderer caches.
-                // Font slot zero is the provider's reserved empty sentinel.
                 for (index, font) in scene.fonts.iter_mut().enumerate() {
                     if index == 0 && font.index == 0 && font.data.as_ref().is_empty() {
                         *font = Scene::new(1, 1).fonts[0].clone();
@@ -258,8 +242,6 @@ impl SceneSnapshot {
     }
 }
 
-/// Immutable job identity, distinct from document commands and their effects.
-/// New full snapshots supersede older jobs at the receiving endpoint.
 #[derive(Clone, Debug)]
 pub struct RenderJob {
     pub stamp: FrameStamp,

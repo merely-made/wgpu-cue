@@ -1,24 +1,15 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Host-owned request accounting across a replaceable execution boundary.
-//!
-//! This is a command endpoint, not a complete remote `Surface`. Transport and
-//! process supervision remain with the host. An endpoint identity is routing
-//! identity, never authority to access an origin, storage partition or resource.
 use crate::*;
 use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExecutionId {
     pub scope: Scope,
-    /// Host-chosen incarnation, distinct from an OS PID and installation generation.
     pub incarnation: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Termination {
     Cooperative,
-    /// The trusted host can stop and observe the executor even if work never yields.
-    /// This does not cancel submitted GPU work or release exported frame custody.
     Forced,
 }
 
@@ -32,7 +23,6 @@ pub struct ExecutionRequest {
 #[derive(Clone, Debug)]
 pub struct ExecutionUpdate {
     pub execution: ExecutionId,
-    /// Strictly consecutive within an execution, starting at one.
     pub sequence: u64,
     pub event: Event,
 }
@@ -40,12 +30,9 @@ pub struct ExecutionUpdate {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SendStatus {
     Sent,
-    /// No work was admitted; the caller retains the request and may retry it.
     Busy,
 }
 
-/// Executor-lifetime evidence only. GPU completion, frame custody and external
-/// side effects have separate owners and cannot be inferred from this outcome.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StopOutcome {
     Exited,
@@ -53,29 +40,14 @@ pub enum StopOutcome {
     Crashed,
 }
 
-/// A single-owner, ordered transport supplied by the embedding host.
-///
-/// Methods must not wait for I/O, callbacks or executor completion. `try_send`
-/// must never return Busy after admitting work. Errors mean uncertain delivery
-/// and permanently close this session; requests are never replayed. Backends
-/// must bound both message counts and encoded bytes, validate their wire format,
-/// and bind the channel to the expected execution identity.
-///
-/// `try_recv` returns queued updates before reporting disconnection. `poll_stopped`
-/// reports evidence of actual executor termination (including descendant ownership
-/// where promised), not merely EOF. A host may continue polling it after retirement
-/// or transport failure. No Send/Sync requirement is imposed.
 pub trait ExecutionTransport {
     fn termination(&self) -> Termination;
     fn try_send(&mut self, request: &ExecutionRequest) -> Result<SendStatus>;
     fn try_recv(&mut self) -> Result<Option<ExecutionUpdate>>;
-    /// Idempotently request shutdown; this does not itself prove the executor stopped.
     fn request_stop(&mut self) -> Result<()>;
     fn poll_stopped(&mut self) -> Result<Option<StopOutcome>>;
 }
 
-/// A surviving host owns admission and terminal event reservations. Dropping
-/// this value discards that ledger; durability across host death is not claimed.
 pub struct ExecutionSession<T> {
     id: ExecutionId,
     transport: T,
@@ -144,8 +116,6 @@ impl<T: ExecutionTransport> ExecutionSession<T> {
         self.protocol.text_input_state()
     }
 
-    /// Acceptance is local: the host assumes responsibility before any send.
-    /// Remote rejection is a terminal result, not retroactive non-acceptance.
     pub fn request(&mut self, id: RequestId, command: Command) -> Result<RequestKey> {
         self.protocol.ensure_live()?;
         if self.protocol.pending() >= self.pending_limit {
@@ -160,8 +130,6 @@ impl<T: ExecutionTransport> ExecutionSession<T> {
         Ok(request)
     }
 
-    /// One bounded host turn. Backpressured observations are held without
-    /// reordering; drain the public event queue to make progress.
     pub fn advance(&mut self) -> Result<()> {
         const BUDGET: usize = 64;
         if !self.closed {
@@ -216,7 +184,6 @@ impl<T: ExecutionTransport> ExecutionSession<T> {
                     }
                 }
             }
-            // Do not report exit before buffered updates have been drained.
             if !self.closed {
                 return Ok(());
             }
@@ -280,7 +247,6 @@ impl<T: ExecutionTransport> ExecutionSession<T> {
         Ok(())
     }
 
-    /// Explicit host timeout/loss decision. The first cause is retained.
     pub fn lose(&mut self, reason: String) -> Result<()> {
         if !self.closed {
             self.protocol.execution_lost(reason.clone())?;
@@ -292,9 +258,6 @@ impl<T: ExecutionTransport> ExecutionSession<T> {
         self.ask_stop()
     }
 
-    /// Retires host-facing work immediately. Continue `advance` until the host
-    /// observes `stopped()` if actual termination is required. Retired requests
-    /// are not evidence that a previously sent external effect was rolled back.
     pub fn retire(&mut self) -> Result<()> {
         self.protocol.retire()?;
         self.closed = true;

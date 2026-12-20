@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private window workload. Raw present calls and OS feedback are separate.
 use std::{
     collections::BTreeMap,
     sync::{
@@ -85,7 +83,6 @@ struct Note {
     content: u64,
 }
 struct Receiver {
-    // Drop Surface and its callbacks before the final Window owner.
     surface: wgpu::Surface<'static>,
     feedback: feedback::Feedback,
     window: Arc<Window>,

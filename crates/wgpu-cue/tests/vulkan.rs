@@ -81,8 +81,6 @@ fn vulkan_owned_frame_pixels_and_refusals() {
     };
     let cx = host.context(viewport).unwrap();
     let mut importer = GraftVulkanImporter;
-    // Refusal must close both image and synchronization custody, including
-    // unsupported synchronization that cannot be interpreted as a sync_file.
     let (semaphore, mut semaphore_peer) = UnixStream::pair().unwrap();
     let (frame, mut peer) = fake_frame(FrameSync::VulkanSemaphore(semaphore.into()), 0);
     assert!(matches!(
@@ -121,8 +119,6 @@ fn vulkan_owned_frame_pixels_and_refusals() {
         context.clone(),
         dpi::PhysicalSize::new(32, 32),
     );
-    // SAFETY: the context was made current on this thread above and its bound
-    // surface is live, so these GL calls target a valid framebuffer.
     unsafe {
         context.glow_gl.clear_color(0.5, 0., 0., 0.5);
         context.glow_gl.clear(glow::COLOR_BUFFER_BIT);

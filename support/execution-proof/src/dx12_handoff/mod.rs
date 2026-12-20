@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private Windows proof. Anonymous pipes belong to this spawned child only.
-//! Resource/fence integers designate CHILD handles: the parent duplicates from
-//! its owned child process handle, never adopts arbitrary local handle values.
 use super::render_wire::WireExecutionJob;
 use crate::{Identity, encode_with_limit, read_frame_with_limit, write_frame_with_limit};
 use serde::{Deserialize, Serialize};
@@ -155,7 +151,6 @@ fn duplicate(child: &Child, value: u64) -> io::Result<OwnedHandle> {
     .map_err(bad)?;
     Ok(unsafe { OwnedHandle::from_raw_handle(local.0) })
 }
-// Own startup failure cleanup before the full transport is constructed.
 struct Startup(Option<Child>);
 impl Drop for Startup {
     fn drop(&mut self) {
@@ -202,8 +197,7 @@ impl Dx12Process {
         }
         let mut startup = Startup(Some(
             Command::new(executable)
-                // Redirected worker pipes never require a desktop console.
-                .creation_flags(0x08000000) // CREATE_NO_WINDOW
+                .creation_flags(0x08000000)
                 .arg("--dx12-handoff")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -233,7 +227,6 @@ impl Dx12Process {
                 }
             })?;
         let mut random = [0u8; 16];
-        // SystemPreferredRng avoids process/time-derived session nonces.
         unsafe {
             windows::Win32::Security::Cryptography::BCryptGenRandom(
                 None,
@@ -528,7 +521,6 @@ impl Drop for Dx12Process {
         let _ = self.kill();
         let _ = self.child.wait();
         self.tx.take();
-        // Drain bounded reader queue after child death before joining its sender.
         while self.packets.recv_timeout(Duration::from_millis(10)).is_ok() {}
         if let Some(writer) = self.writer.take() {
             let _ = writer.join();

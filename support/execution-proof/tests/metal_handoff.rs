@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(feature = "metal-handoff", target_os = "macos"))]
 use cue_execution_proof::metal_handoff::{Lease, MetalProcess};
 use std::{

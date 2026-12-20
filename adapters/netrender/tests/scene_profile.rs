@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "scene-profile")]
 use std::sync::{Arc, Mutex};
 use wgpu_cue_netrender::{Scene, netrender::peniko::Blob, scene_job::*, scene_profile};

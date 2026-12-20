@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Explicit debug-layer admission and error-queue collection in BOTH processes.
 use super::*;
 use windows::{Win32::Graphics::Direct3D12::*, core::Interface};
 pub(super) fn enable() -> io::Result<()> {
@@ -28,7 +26,6 @@ pub(super) fn check(host: &grafting::HostWgpuContext) -> io::Result<()> {
         for i in 0..count {
             let mut bytes = 0;
             info.GetMessage(i, None, &mut bytes).map_err(bad)?;
-            // Aligned buffer for the header and trailing message description.
             let mut storage = vec![0usize; bytes.div_ceil(std::mem::size_of::<usize>())];
             let message = storage.as_mut_ptr().cast::<D3D12_MESSAGE>();
             info.GetMessage(i, Some(message), &mut bytes).map_err(bad)?;

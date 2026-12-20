@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Host-owned render admission and terminal outcomes, independent of placement.
-//! Document effects stay with the document owner. Frame/GPU custody survives a
-//! render terminal outcome and remains with the presenter and native importer.
 use crate::scene_job::{RenderJob, RenderLimits, SceneSnapshot, frame_bytes};
 use std::collections::{BTreeMap, VecDeque};
 use webcue::{
@@ -9,9 +5,6 @@ use webcue::{
     *,
 };
 
-/// Keep this clock with the document installation across renderer replacements.
-/// Each output gets a fresh publication/allocation stamp even when rerendering
-/// the same document snapshot. Renderer incarnation is a separate identity.
 pub struct RenderClock {
     scope: Scope,
     allocation: u64,
@@ -58,8 +51,6 @@ pub struct RenderReply<F> {
     pub stamp: FrameStamp,
     pub result: std::result::Result<F, RenderFailure>,
 }
-/// Descriptive checks only. Device binding, native readiness, GPU completion and
-/// exported-slot release still belong to their concrete adapters.
 pub trait RenderedFrame {
     fn stamp(&self) -> FrameStamp;
     fn size(&self) -> FrameSize;
@@ -110,11 +101,6 @@ impl RenderedFrame for wgpu_cue::TextureFrame {
         Ok(())
     }
 }
-/// Host-supplied, ordered endpoint. Methods never wait for I/O, raster work, GPU
-/// completion or executor termination. Busy means nothing was admitted. Bound
-/// encoded buffers independently; the session's byte accounting is logical,
-/// not process RSS. Drain queued replies before reporting a disconnected peer.
-/// No renderer, launcher, IPC implementation or Send bound is selected here.
 pub trait RenderTransport {
     type Frame: RenderedFrame;
     fn try_send(&mut self, request: &RenderRequest) -> Result<SendStatus>;
@@ -209,8 +195,6 @@ impl<T: RenderTransport> RenderSession<T> {
         {
             return Err(Error::Invalid("render input exceeds job limits".into()));
         }
-        // Charge source bytes conservatively as well as the encoded snapshot
-        // and expected output. Hold the reservation until its outcome is read.
         let charge = job
             .snapshot
             .accounted_bytes()

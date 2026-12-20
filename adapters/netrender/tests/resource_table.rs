@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "scene-jobs")]
 use webcue::{Scope, execution::ExecutionId};
 use wgpu_cue_netrender::{Scene, resource_table::*, scene_job::*};
@@ -30,7 +29,6 @@ fn resources_travel_once_and_snapshot_custody_outlives_table() {
     let s = snapshot();
     let (first, next) = tx.prepare(&s).unwrap();
     assert_eq!(first.uploads.len(), 1);
-    // Busy did not commit: retry produces the same resource packet/sequence.
     let (retry, _) = tx.prepare(&s).unwrap();
     assert_eq!(first.sequence, retry.sequence);
     assert_eq!(first.uploads[0].token, retry.uploads[0].token);
@@ -68,7 +66,7 @@ fn rejected_packets_do_not_mutate_state_and_old_incarnations_fail() {
     assert_eq!(rx.retained_bytes(), 0);
     rx.receive(first.clone()).unwrap();
     assert!(rx.receive(first.clone()).is_err());
-    let (second, _) = next.prepare(&snapshot()).unwrap(); // equal content from another backing still deduplicates
+    let (second, _) = next.prepare(&snapshot()).unwrap();
     assert!(second.uploads.is_empty());
     rx.receive(second).unwrap();
     let mut replacement = ResourceReceiver::new(execution(2), RenderLimits::default()).unwrap();

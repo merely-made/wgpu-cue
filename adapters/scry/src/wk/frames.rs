@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::WkSurface;
 use scrying::WebSurfaceFrame;
 use webcue::*;

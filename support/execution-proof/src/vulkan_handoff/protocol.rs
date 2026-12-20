@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::{Lease, SCHEMA, bad, encode_with_limit};
 use crate::Identity;
 use serde::{Deserialize, Serialize};
@@ -61,8 +60,6 @@ impl Packet {
         Ok(())
     }
 }
-// Aligned ancillary storage. Parse all installed rights before rejecting a
-// truncated or malformed packet, so refusal cannot leak descriptor custody.
 pub(super) struct Socket(pub(super) OwnedFd);
 impl Socket {
     pub(super) fn pair() -> io::Result<(Self, Self)> {

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 use grafting::dx12_surface::SharedDx12Surface;
 struct Pending {
@@ -96,7 +95,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
             if !state.copying
                 && let Some(frame) = state.rendered.as_ref()
             {
-                // SAFETY: Hybrid renders on this exact host device/queue.
                 unsafe {
                     surface.copy_from(&frame.texture)?;
                 }
@@ -107,9 +105,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 state.producer_done = true;
                 state.rendered = None;
             }
-            // A shared fence is poisoned with UINT64_MAX when its producer
-            // device exits. Publish only after observing genuine producer
-            // completion, so retained frames remain valid across peer death.
             if state.producer_done && !state.published {
                 let (resource, fence, value) = surface.export()?;
                 let size = surface.size();
@@ -156,8 +151,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
                             .get(&lease.epoch)
                             .is_some_and(|s| s.lease == lease && s.published)
                         {
-                            // SAFETY: exact current lease from the trusted host's
-                            // private input pipe; host waits for final alias release.
                             unsafe {
                                 surfaces[lease.slot as usize].acknowledge_release()?;
                             }

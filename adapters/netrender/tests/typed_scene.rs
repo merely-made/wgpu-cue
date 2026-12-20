@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "scene-jobs")]
 use wgpu_cue_netrender::{Scene, scene_job::*};
 

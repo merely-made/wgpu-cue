@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Fixture codec shared by the CPU and Metal transports. Not a public wire ABI.
 use serde::{Deserialize, Serialize};
 use std::io;
 use webcue::execution::ExecutionId;

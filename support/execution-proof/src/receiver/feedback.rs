@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 #[cfg(target_os = "macos")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -49,8 +48,6 @@ impl Feedback {
             let RawWindowHandle::AppKit(handle) = window.window_handle()?.as_raw() else {
                 return Err("AppKit required".into());
             };
-            // SAFETY: main-thread live winit NSView; native layer is retained
-            // independently by Feedback and Surface. No Rust callbacks exist.
             let layer = unsafe { cue_present_layer(handle.ns_view.as_ptr()) };
             if layer.is_null() {
                 return Err("Could not attach observed CAMetalLayer".into());

@@ -1,4 +1,3 @@
-# Standalone workspace, excluded from the root one (see the root Cargo.toml).
 [workspace]
 
 [workspace.lints.clippy]

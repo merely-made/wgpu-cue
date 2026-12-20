@@ -1,7 +1,5 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 
-/// Hardware-only device. The child must select the parent's exact adapter LUID.
 pub fn gpu() -> io::Result<(wgpu::Adapter, GpuHost, grafting::HostWgpuContext)> {
     gpu_for(None)
 }

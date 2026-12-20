@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 #[cfg(target_os = "windows")]
 use crate::dx12_handoff::Dx12Process as Process;

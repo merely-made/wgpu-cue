@@ -1,9 +1,5 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::*;
 use std::collections::VecDeque;
-/// Bounded ordered mailbox. Each accepted request reserves its completion slot,
-/// so observation backpressure cannot prevent retirement from settling work.
-/// IDs increase strictly within a scope; a completed ID cannot be reused.
 pub struct Protocol {
     scope: Scope,
     sequence: u64,
@@ -33,8 +29,6 @@ impl Protocol {
     pub fn scope(&self) -> Scope {
         self.scope
     }
-    /// Latest successfully published editor observation. This is the same
-    /// authority as TextInput events, including their clearing reservation.
     pub fn text_input_state(&self) -> Option<&TextInputState> {
         self.text_input.as_ref()
     }
@@ -63,7 +57,6 @@ impl Protocol {
         if used.saturating_add(extra) > self.capacity {
             return Err(Error::Backpressure);
         }
-        // Reserve sequence numbers as well as storage for all completions.
         if self
             .sequence
             .checked_add(
@@ -83,8 +76,6 @@ impl Protocol {
             event,
         });
     }
-    /// Check room for an atomic batch of observations before changing producer state.
-    /// The single owner must emit that batch before accepting other work.
     pub fn ensure_observations(&self, count: usize) -> Result<()> {
         self.ensure_live()?;
         self.reserve(count)
@@ -101,9 +92,6 @@ impl Protocol {
         self.push(event);
         Ok(())
     }
-    /// Publish a changed editor observation. A live editor reserves one extra
-    /// slot for its eventual clearing event, so hide/retirement cannot strand
-    /// host geometry behind a full mailbox or pending request completions.
     pub fn publish_text_input(&mut self, state: Option<TextInputState>) -> Result<()> {
         self.ensure_live()?;
         if state == self.text_input {
@@ -123,8 +111,6 @@ impl Protocol {
             }
             self.reserve(if self.text_input.is_some() { 1 } else { 2 })?;
         }
-        // None consumes the clearing slot already reserved by Some. Updating
-        // only after reservation preserves the old observation on backpressure.
         self.text_input = state.clone();
         self.push(Event::TextInput(state));
         Ok(())
@@ -144,7 +130,6 @@ impl Protocol {
     pub fn retire(&mut self) -> Result<()> {
         self.close(Error::Retired)
     }
-    /// Close admission after executor loss while retaining terminal slots.
     pub fn execution_lost(&mut self, reason: String) -> Result<()> {
         self.close(Error::ExecutionLost(reason))
     }
@@ -171,7 +156,6 @@ impl Protocol {
     pub fn poll(&mut self) -> Option<Envelope> {
         self.events.pop_front()
     }
-    /// Exact queued observations plus reserved terminal events on retirement.
     pub fn retirement_len(&self) -> usize {
         self.events.len() + self.pending.len() + usize::from(self.text_input.is_some())
     }
@@ -180,8 +164,6 @@ impl Protocol {
     }
 }
 
-/// Tracks a publication life independently of pixels. Reusing a numeric node
-/// key cannot revive an action from an older publication or surface generation.
 pub struct PublicationTracker {
     scope: Scope,
     current: Option<PublicationKey>,
@@ -328,7 +310,7 @@ mod text_input_tests {
         protocol.emit(Event::TextInput(Some(state(4.0)))).unwrap();
         protocol.emit(Event::Message("queued".into())).unwrap();
         protocol.accept(RequestId(1)).unwrap();
-        protocol.emit(Event::TextInput(Some(state(4.0)))).unwrap(); // unchanged; no slot
+        protocol.emit(Event::TextInput(Some(state(4.0)))).unwrap();
         assert!(matches!(
             protocol.emit(Event::TextInput(Some(state(8.0)))),
             Err(Error::Backpressure)

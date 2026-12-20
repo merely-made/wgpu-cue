@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(target_os = "macos")]
 use objc2_metal::{
     MTLCreateSystemDefaultDevice, MTLDevice, MTLPixelFormat, MTLRegion, MTLSharedEvent,
@@ -102,7 +101,6 @@ fn metal_custody_pending_retry_and_cpu_transport() {
     let mut importer = GraftMetalImporter;
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let desc = MTLTextureDescriptor::new();
-    // SAFETY: 16x16 is a nonzero extent within every Metal device's 2D texture limit.
     unsafe {
         desc.setWidth(16);
         desc.setHeight(16);
@@ -112,8 +110,6 @@ fn metal_custody_pending_retry_and_cpu_transport() {
     desc.setStorageMode(MTLStorageMode::Shared);
     let texture = device.newTextureWithDescriptor(&desc).unwrap();
     let pixels = [8u8, 16, 32, 255].repeat(16 * 16);
-    // SAFETY: `pixels` holds exactly 16x16 initialized RGBA8 texels (64 bytes per
-    // row) and outlives the synchronous copy into the shared-storage texture.
     unsafe {
         texture.replaceRegion_mipmapLevel_withBytes_bytesPerRow(
             MTLRegion {
@@ -155,7 +151,7 @@ fn metal_custody_pending_retry_and_cpu_transport() {
             },
         ),
     }));
-    drop(texture); // The frame, then wgpu, must own the native retain.
+    drop(texture);
     let mut presenter = Presenter::default();
     assert!(
         presenter
@@ -169,7 +165,6 @@ fn metal_custody_pending_retry_and_cpu_transport() {
             .unwrap()
             .is_none()
     );
-    // A CPU signal is a test fence, not evidence about WebKit's capture queue.
     event.setSignaledValue(9);
     let first = presenter
         .present(&host, Source::Native(&mut producer), v, &mut importer)

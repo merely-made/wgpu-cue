@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! CPU attribution probe, not a rendering or presentation qualification.
 use std::{path::PathBuf, sync::Arc};
 use webcue::{Input, Viewport};
 use genet_cue::{GenetDocument, HeldResources};

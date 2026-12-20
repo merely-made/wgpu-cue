@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #[path = "weld_engine.rs"]
 mod weld_engine;
 use weld_engine::PreparedWeldEngine;
@@ -38,8 +37,6 @@ impl NativeImporter for RejectNativeImport {
     }
 }
 
-/// Owns CEF's asynchronous startup and then presents like any other Engine.
-/// The host tick only calls Engine::advance, present_engine, and retire.
 struct App {
     choice: String,
     weld_runtime: Option<welding::CefRuntime>,
@@ -305,8 +302,6 @@ impl ApplicationHandler for App {
                 else {
                     panic!("AppKit window required")
                 };
-                // SAFETY: called on winit's main thread; `self.window` keeps this NSView
-                // alive and `App`'s `Drop` retires the engine before the window.
                 let producer = unsafe {
                     scrying::WkWebViewProducer::new(
                         handle.ns_view.as_ptr(),
@@ -443,8 +438,6 @@ impl ApplicationHandler for App {
 
 impl Drop for App {
     fn drop(&mut self) {
-        // The engine borrows the window's native view and the CEF runtime; retire it
-        // before field order drops `window` and `weld_runtime`.
         self.engine.take();
     }
 }
@@ -574,9 +567,6 @@ pub fn run() {
         if app.should_exit {
             break;
         }
-        // Engine work and rendering happen between winit dispatches. CEF's
-        // macOS pump drains NSApplication events itself and must not run
-        // from inside a winit callback.
         app.advance_engine();
         app.redraw();
     }

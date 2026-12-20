@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! CEF browser surfaces through Welding, the shared Webcue control contract,
-//! and the host-device presenter.
 #![forbid(unsafe_code)]
 
 use std::{collections::VecDeque, time::Duration};
@@ -12,9 +9,6 @@ use welding::{
 };
 use wgpu_cue::{Engine, FrameTransfer, RenderContext, Rendered, TextureFrame, TextureSource};
 
-/// A Cue control surface wrapping one platform-specific Welding CEF producer.
-/// Welding owns CEF callbacks and native texture import; Cue exposes the common
-/// control protocol and returns imported textures through its retained presenter.
 pub struct WeldSurface {
     producer: Box<dyn CefSurfaceProducer>,
     protocol: Protocol,
@@ -78,8 +72,6 @@ fn canonical_key(key: SessionKey) -> (i32, Option<char>) {
 }
 
 impl WeldSurface {
-    /// Wrap a platform producer. This constructor is the only engine-specific
-    /// choice needed by a host that uses `Engine` and `Presenter::present_engine`.
     pub fn new(
         mut producer: impl CefSurfaceProducer + 'static,
         scope: Scope,
@@ -119,8 +111,6 @@ impl WeldSurface {
             };
             (feature, value)
         });
-        // Welding returns a host-device texture for both GPU imports and CPU
-        // paint uploads. The transfer path is reported separately per frame.
         let presentation = PresentationMode::HostDevice;
         let report = CapabilityReport::new(
             BackendIdentity {
@@ -161,14 +151,10 @@ impl WeldSurface {
         })
     }
 
-    /// Access Welding's full platform API for operations outside Webcue's
-    /// common command vocabulary, such as cookies, downloads, permission
-    /// decisions, popup widgets, printing, and DevTools protocol messages.
     pub fn producer_mut(&mut self) -> &mut dyn CefSurfaceProducer {
         self.producer.as_mut()
     }
 
-    /// Whether CEF has delivered its final browser-close callback.
     pub fn is_closed(&self) -> bool {
         self.producer.is_closed()
     }

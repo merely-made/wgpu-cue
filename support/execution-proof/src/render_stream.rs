@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private persistent CPU endpoints for host lifecycle qualification. Scheduling
-//! is fixture mechanics; no production worker pool or process policy is imposed.
 use crate::{
     encode_with_limit,
     raster::{Pixels, WireReply},
@@ -38,7 +35,6 @@ fn compute(request: RenderRequest) -> RenderReply<CpuFrame> {
             .map_err(|e| RenderFailure::Refused(e.to_string())),
     }
 }
-/// A cooperative, bounded local owner. Only CPU frames cross its thread channel.
 pub struct LocalCpu {
     tx: Option<SyncSender<RenderRequest>>,
     rx: Option<Receiver<RenderReply<CpuFrame>>>,
@@ -207,8 +203,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
     }
     Ok(())
 }
-/// Persistent child, bounded writer/reader bridges, and unconditional kill/reap
-/// cleanup. Ordinary transport calls never join or perform pipe I/O.
 pub struct ProcessCpu {
     child: Child,
     tx: Option<SyncSender<Vec<u8>>>,

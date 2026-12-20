@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-/// Render one HTML page through either Scry or Welding with the same host loop.
-
 #[cfg(target_os = "macos")]
 #[path = "same_page/app.rs"]
 mod native;

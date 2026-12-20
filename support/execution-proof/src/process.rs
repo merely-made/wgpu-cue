@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Fixture-only supervisor. The helper has no subprocess-spawning code. It is
-//! unsandboxed and accepts trusted static HTML. Methods never join; Drop performs
-//! final kill/reap and bridge joins so failing tests cannot leak helpers.
 use super::{Request, Update, encode, read_frame, write_frame};
 use std::{
     path::Path,
@@ -45,7 +41,6 @@ impl Process {
             .stderr(Stdio::inherit())
             .spawn()
             .map_err(backend)?;
-        // Install custody before any later fallible initialization.
         let mut process = Self {
             child,
             tx: None,
@@ -156,8 +151,6 @@ impl ExecutionTransport for Process {
         Ok(())
     }
     fn poll_stopped(&mut self) -> Result<Option<StopOutcome>> {
-        // Before shutdown, let the reader deliver all buffered observations even
-        // if the OS already knows that the child exited.
         if !self.stopping && !self.drained && self.outcome.is_none() {
             return Ok(None);
         }

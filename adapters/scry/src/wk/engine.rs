@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::{WkFrames, WkSurface};
 use webcue::{Error, Result};
 use wgpu_cue::FrameTransfer;

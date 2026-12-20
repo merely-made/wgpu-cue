@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
-"""Summarize same-supplier renderer probes; exclude eight warmup frames per case."""
 import argparse
 import hashlib
 import json
 import math
 from pathlib import Path
+
+CLI_DESCRIPTION = """Summarize same-supplier renderer probes; exclude eight warmup frames per case."""
 
 
 def distribution(values):
@@ -46,7 +46,7 @@ def summarize(directory):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("directories", nargs="+", type=Path)
     args = parser.parse_args()
     print(json.dumps({"schema": "cue-renderer-profile-summary-v1", "runs": [summarize(d) for d in args.directories],

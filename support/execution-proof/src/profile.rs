@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private diagnostic sink. No filesystem policy belongs to the adapter.
 use std::{
     fs::OpenOptions,
     io::Write,

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use std::{collections::VecDeque, time::Duration};
 use webcue::*;
 use wgpu_cue::{Engine, FrameTransfer, RenderContext, TextureSource};

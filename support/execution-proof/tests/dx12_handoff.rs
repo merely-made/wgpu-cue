@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(feature = "dx12-handoff", target_os = "windows"))]
 use cue_execution_proof::dx12_handoff::{Dx12Process, gpu};
 use std::{
@@ -259,8 +258,6 @@ fn persistent_genet_dx12_pixels_slots_resize_restart_and_custody() {
     let frame3 = import(&mut importer, &host, native3);
     let lease3 = session.transport_mut().lease(frame3.stamp).unwrap();
     assert_eq!(read(&native, &frame3.texture), expected3);
-    // Reuse the released slot at the SAME extent as well: this exercises a
-    // COMMON-state acquire of previously used storage, not just resize allocation.
     importer.seal_use(frame3.stamp).unwrap();
     let stamp3 = frame3.stamp;
     drop(frame3);
@@ -378,8 +375,6 @@ fn persistent_genet_dx12_pixels_slots_resize_restart_and_custody() {
     });
 }
 
-/// Keep a direct local renderer control beside the process fixture. Validation
-/// diagnostics here precede any export allocation or native frame transport.
 #[test]
 #[ignore = "requires hardware DX12; run explicitly"]
 fn local_hybrid_pixel_control() {

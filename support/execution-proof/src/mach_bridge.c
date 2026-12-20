@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-// Private bounded proof transport. No numeric port names cross this boundary.
 #include <mach/mach.h>
 #include <servers/bootstrap.h>
 #include <bsm/libbsm.h>
@@ -37,7 +35,6 @@ int cue_send(uint32_t remote, const uint8_t *bytes, uint32_t length, uint32_t ri
     p.port.type = MACH_MSG_PORT_DESCRIPTOR;
     p.length = length;
     memcpy(p.bytes, bytes, length);
-    // Bounded send: a stalled peer cannot block the engine thread indefinitely.
     return mach_msg(&p.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT, p.header.msgh_size, 0, MACH_PORT_NULL, 100, MACH_PORT_NULL);
 }
 int cue_receive(uint32_t local, uint8_t *bytes, uint32_t *length, uint32_t *right, int32_t *pid) {
@@ -60,6 +57,6 @@ int cue_receive(uint32_t local, uint8_t *bytes, uint32_t *length, uint32_t *righ
     *pid = audit_token_to_pid(t->msgh_audit);
     *length = p.length;
     memcpy(bytes, p.bytes, p.length);
-    *right = p.port.name; // transfer exactly one received send right to Rust
+    *right = p.port.name;
     return 0;
 }

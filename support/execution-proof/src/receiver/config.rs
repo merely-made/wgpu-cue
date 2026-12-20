@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::AnyResult;
 use std::path::PathBuf;
 pub(super) struct Config {

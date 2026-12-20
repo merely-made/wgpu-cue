@@ -1,12 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Bounded producer leases. Completion and consumer release are independent.
 use crate::{Error, Result, Scope};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SlotLease {
     pub scope: Scope,
     pub slot: u32,
-    /// Monotonic across the whole pool, including reuse of another slot.
     pub epoch: u64,
 }
 #[derive(Clone, Copy, Debug)]
@@ -15,8 +12,6 @@ struct Occupied {
     producer_done: bool,
     consumer_released: bool,
 }
-/// Owns reuse policy, not storage or transport. Retiring the pool forbids new
-/// leases; it does not infer either GPU completion from an executor's exit.
 pub struct FrameSlotPool {
     scope: Scope,
     slots: Vec<Option<Occupied>>,

@@ -1,4 +1,3 @@
-"""Check this release workspace on the current Windows, macOS, or Linux host."""
 import json
 import os
 from pathlib import Path
@@ -20,7 +19,6 @@ def cargo(*args, capture=False):
 
 
 def graph(*selection):
-    # Count active dependencies, not optional compatibility rows in Cargo.lock.
     tree = cargo("tree", *selection, "--prefix", "none", "--edges", "normal,build",
                  "--format", "{p}", capture=True)
     majors = set(re.findall(r"^wgpu v(\d+)\.", tree, re.MULTILINE))
@@ -45,20 +43,15 @@ def main():
     for package in resolved["packages"]:
         if package["id"] not in resolved["workspace_members"] and package["source"] != CRATES_IO:
             sys.exit(f"{package['id']}: resolved outside crates.io")
-    # Build the engine implementations, not only their default shells.
     engines = ["--workspace", "--features",
                "cue-weld/cef-runtime,cue-netrender/cpu,cue-netrender/hybrid"]
     graph(*engines)
     cargo("test", *engines)
-    # cue-servo is its own workspace: Servo and Genet need different ICU minors.
     servo = ["--manifest-path", "adapters/servo/Cargo.toml", "--features", "servo"]
     graph(*servo)
     cargo("test", *servo)
-    # execution-proof is its own workspace too: it takes genet-cue from crates.io.
     cargo("check", "--manifest-path", "support/execution-proof/Cargo.toml", "--all-targets")
     cargo("build", "--workspace", "--examples")
-    # GTK 3 and 4 own different event loops and may not link together. Build
-    # each platform adapter on its own, rather than enabling every feature.
     system_rows = {
         "win32": ["scry-windows"],
         "darwin": [],

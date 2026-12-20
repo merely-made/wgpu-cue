@@ -1,11 +1,6 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Retained custody enters Graft only after an immediately observable fence.
 use crate::*;
 use objc2_metal::{MTLPixelFormat, MTLSharedEvent, MTLTexture, MTLTextureType};
 use webcue::grafting_frame::{FrameSync, OwnedNativeImage};
-/// macOS Metal importer. No CPU wait or run-loop pumping is performed.
-/// `FrameSync::None` requires an already ordered producer (for example the
-/// same queue). Unsupported image/sync kinds are explicit errors.
 #[derive(Default)]
 pub struct GraftMetalImporter;
 impl NativeImporter for GraftMetalImporter {
@@ -73,11 +68,6 @@ impl NativeImporter for GraftMetalImporter {
     }
 }
 
-/// IOSurface importer with explicit final-use tracking. The host must withhold
-/// a frame until it has observed producer GPU completion. After its last GPU
-/// submission, call `seal_use`, drop all views/textures (including Presenter
-/// custody), then return each `poll_releases` stamp to the producer exactly once.
-/// A lost peer does not release storage; abandon its pool and start a new scope.
 pub struct GraftIoSurfaceImporter {
     scope: Scope,
     device_epoch: DeviceEpoch,
@@ -137,7 +127,7 @@ impl NativeImporter for GraftIoSurfaceImporter {
             return Err(Error::Backpressure);
         }
         match frame.frame.sync() {
-            FrameSync::None => {} // host has already observed producer completion
+            FrameSync::None => {}
             FrameSync::MetalSharedEvent { event, value } => {
                 if event.signaledValue() < *value {
                     return Ok(Imported::Pending(frame));

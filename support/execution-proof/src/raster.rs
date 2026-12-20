@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private one-job raster helper protocol. Scene bytes use the exact locked
-//! Netrender schema; this fixture is not a public IPC standard or sandbox.
 use crate::{encode_with_limit, read_frame_with_limit, write_frame_with_limit};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -123,8 +120,6 @@ impl Drop for OwnedHelper {
         }
     }
 }
-/// Blocking test driver with a response/exit deadline and unconditional helper
-/// custody. Product frame acquisition never invokes this fixture method.
 pub fn in_process(executable: &Path, job: &RenderJob) -> io::Result<CpuFrame> {
     let bytes = encode_with_limit(&WireJob::from_job(job)?, LIMIT)?;
     let child = Command::new(executable)

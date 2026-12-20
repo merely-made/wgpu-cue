@@ -13,9 +13,6 @@ fn backend(error: impl std::fmt::Display) -> Error {
     Error::Backend(error.to_string())
 }
 
-/// Process-scoped Servo factory. Construct it on the host UI thread and open
-/// one or more Cue surfaces from it. The supplied device and queue must be the
-/// same pair later passed to `GpuHost`.
 pub struct ServoEngineFactory {
     inner: ServoFactory,
     transfer: FrameTransfer,
@@ -69,8 +66,6 @@ impl ServoEngineFactory {
     }
 }
 
-/// One real Servo view adapted to Cue's common control and presentation APIs.
-/// Servo remains UI-thread-only; no `Send` or `Sync` promise is added here.
 pub struct ServoEngineSurface {
     view: Option<ServoView>,
     protocol: Protocol,

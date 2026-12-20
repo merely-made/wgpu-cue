@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 fn main() {
     println!("cargo:rerun-if-changed=src/receiver/metal_feedback.m");
     if std::env::var_os("CARGO_FEATURE_WINDOW_RECEIVER").is_some()

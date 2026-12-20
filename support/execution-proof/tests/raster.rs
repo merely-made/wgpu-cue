@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "cpu-raster")]
 use std::path::Path;
 use webcue::*;
@@ -123,8 +122,6 @@ fn rendered_cpu_frame_uploads_unchanged_to_host_device() {
     };
     assert_eq!(bytes, expected);
 
-    // The identical owned Genet scene must also be admitted by Classic. This
-    // bounded fixture checks its canvas and text, not general backend parity.
     let scene = job.snapshot.decode(RenderLimits::default()).unwrap();
     let mut classic =
         genet_cue::SceneRasterizer::new(core.renderer().wgpu_device.core.clone()).unwrap();

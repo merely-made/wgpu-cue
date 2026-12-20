@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Concrete system-WebView adapters. Engines keep platform policy.
 #![forbid(unsafe_code)]
 #[cfg(any(
     all(target_os = "windows", feature = "scry-windows"),

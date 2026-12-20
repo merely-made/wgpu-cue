@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private Linux proof: persistent Hybrid renderer, owned SCM_RIGHTS DMA-BUFs,
-//! kernel sender credentials, and two leased native slots. Not a public wire ABI.
 use crate::render_wire::WireExecutionJob;
 use crate::{encode_with_limit, read_frame_with_limit, write_frame_with_limit};
 use grafting::vulkan_surface::SharedVulkanSurface;
@@ -72,8 +69,6 @@ impl Lease {
         }
     }
 }
-/// Hardware-only Vulkan device with exact DMA-BUF extensions enabled. Both
-/// local and helper Hybrid renderers use this same device construction path.
 pub fn gpu() -> io::Result<(wgpu::Adapter, GpuHost, grafting::HostWgpuContext)> {
     let (_, adapter, host, native) = gpu_for_window(false)?;
     Ok((adapter, host, native))
@@ -274,7 +269,6 @@ impl VulkanProcess {
             None,
         )
     }
-    /// Fault injection: deliberately send a stale lease to a replacement.
     pub fn send_release(&self, lease: Lease) -> io::Result<()> {
         self.socket.send(
             &Packet::new(self.execution, self.nonce, Message::Release(lease)),

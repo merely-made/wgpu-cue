@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::{WkFrames, WkSurface, backend};
 use scrying::WebSurfaceFrame;
 use webcue::*;
@@ -97,11 +96,6 @@ impl TextureSource for WkSurface {
             texture: imported.texture,
             stamp: FrameStamp {
                 scope: self.scope(),
-                // The public importer returns a fresh wgpu Texture wrapper
-                // for each captured IOSurface sample. Cue's retained
-                // presenter therefore requires a strictly advancing
-                // allocation epoch for each import, even while the producer
-                // allocation generation remains unchanged.
                 allocation_epoch: self.revision,
                 content_revision: self.revision,
             },

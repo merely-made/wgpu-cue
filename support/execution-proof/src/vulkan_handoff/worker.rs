@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::protocol::{Init, Message, Packet, Socket};
 use super::*;
 
@@ -15,7 +14,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
         return Err("invalid inherited socket".into());
     }
     let socket = Socket(unsafe { OwnedFd::from_raw_fd(inherited) });
-    // Restore close-on-exec immediately; only this explicitly passed fd was inherited.
     if unsafe { libc::fcntl(inherited, libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
         return Err(io::Error::last_os_error().into());
     }
@@ -105,7 +103,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
             if !state.copying
                 && let Some(frame) = state.rendered.as_ref()
             {
-                // SAFETY: Hybrid renders on this exact host device/queue.
                 unsafe {
                     surface.copy_from(&frame.texture)?;
                 }
@@ -213,8 +210,6 @@ pub fn helper() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 .is_some_and(|state| state.lease == lease && state.published)
             {
                 pool.consumer_released(lease.slot(execution.scope))?;
-                // SAFETY: trusted host's exact current lease acknowledges the
-                // importer's completed ownership release and final reference drop.
                 unsafe {
                     surfaces[lease.slot as usize].acknowledge_release()?;
                 }

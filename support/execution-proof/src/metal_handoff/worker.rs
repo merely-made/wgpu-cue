@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::protocol::{Inbox, Init, Message, check, lookup, send, wire};
 use super::*;
 

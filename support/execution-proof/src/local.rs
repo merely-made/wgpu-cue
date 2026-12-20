@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Fixture-only cooperative worker. Genet is constructed and used entirely on
-//! its owning thread. This is not a worker pool or a forced-termination adapter.
 use super::{Executor, Request, encode};
 use std::{
     sync::{
@@ -49,7 +46,6 @@ impl Local {
                             if cancelled.load(Ordering::Acquire) {
                                 return Ok(());
                             }
-                            // Match the process fixture's per-update byte bound.
                             encode(&update).map_err(backend)?;
                             if updates.send(update.into_update()).is_err() {
                                 return Ok(());
@@ -106,8 +102,6 @@ impl ExecutionTransport for Local {
     fn request_stop(&mut self) -> Result<()> {
         self.stopping.store(true, Ordering::Release);
         self.tx.take();
-        // Wake an idle worker or one blocked on a full observation channel.
-        // A currently executing command still has to yield cooperatively.
         self.rx.take();
         Ok(())
     }
@@ -130,8 +124,6 @@ impl ExecutionTransport for Local {
 impl Drop for Local {
     fn drop(&mut self) {
         let _ = self.request_stop();
-        // Fixture cleanup joins trusted, finite static-document work. Hosts that
-        // need to stop non-yielding work must require a forced process adapter.
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -193,7 +185,6 @@ mod tests {
             observed.send(stopped).unwrap();
         });
         let result = observations.recv_timeout(Duration::from_secs(10));
-        // Always release the worker before asserting, so failure cannot strand it.
         let _ = release.send(());
         owner.join().unwrap();
         assert_eq!(result.unwrap(), None);

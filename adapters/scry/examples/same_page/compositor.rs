@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use std::borrow::Cow;
 pub(super) struct Blit {
     pipeline: wgpu::RenderPipeline,

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(feature = "hybrid-raster", target_os = "macos"))]
 use std::{
     sync::Arc,
@@ -276,8 +275,6 @@ fn actual_genet_scene_renders_on_host_and_survives_renderer_reconstruction() {
             );
         }
     }
-    // New logical device lifetime on the same physical device. This is renderer
-    // reconstruction evidence, not a physical device-loss/driver-reset test.
     let replacement = host(&core);
     let new_cx = replacement.context(viewport()).unwrap();
     assert!(matches!(source.render(&new_cx, true), Err(Error::Stale)));
@@ -311,7 +308,6 @@ fn foreign_devices_and_unsupported_sampling_are_refused_without_draw_submission(
     let cx = host.context(viewport()).unwrap();
     let mut source = HybridSceneSource::new(scope(1), &cx, RenderLimits::default()).unwrap();
     settle(&mut source);
-    // RenderCore::boot shares a device. Request a distinct one explicitly.
     let (other_device, other_queue) = pollster::block_on(
         core.renderer()
             .wgpu_device
@@ -474,7 +470,6 @@ fn classic_and_hybrid_use_the_same_render_session_vocabulary() {
                 .submit(clock.job(revision, snapshot).unwrap())
                 .unwrap();
             session.advance().unwrap();
-            // The owner explicitly performs raster work outside transport polling.
             let request = session.transport_mut().jobs.pop_front().unwrap();
             let mut output = if classic {
                 let scene = request
@@ -499,8 +494,6 @@ fn classic_and_hybrid_use_the_same_render_session_vocabulary() {
                     .unwrap();
                 frame(&mut hybrid_source, &cx)
             };
-            // The host's publication clock is independent of each backend's
-            // private allocation counters and survives renderer replacement.
             output.stamp = request.job.stamp;
             session.transport_mut().replies.push_back(RenderReply {
                 execution,

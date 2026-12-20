@@ -1,12 +1,6 @@
-//! Producer-complete, move-owned Linux DMA-BUF frames on a Vulkan host queue.
 use crate::*;
 use webcue::grafting_frame::{FrameSync, OwnedNativeImage};
 
-/// Linux Vulkan importer. A `None` synchronization value requires a completed
-/// producer snapshot: flushing a foreign GL context alone is insufficient.
-/// Descriptor import consumes the owned frame exactly once. Graft schedules
-/// queue-family acquisition and retires its command resources asynchronously;
-/// this importer never waits for GPU completion or pumps an event loop.
 #[derive(Default)]
 pub struct GraftVulkanImporter;
 impl NativeImporter for GraftVulkanImporter {
@@ -103,11 +97,6 @@ impl NativeImporter for GraftVulkanImporter {
     }
 }
 
-/// Final-use tracking for completed Graft Vulkan exports. The host transports
-/// the owned descriptor and validates the producer's completion witness before
-/// calling `try_import`. Seal after the last GPU submission, then drop every
-/// texture/view reference. Return only `poll_releases` stamps to the producer.
-/// Peer loss never releases storage for reuse.
 pub struct GraftVulkanSurfaceImporter {
     scope: Scope,
     device_epoch: DeviceEpoch,

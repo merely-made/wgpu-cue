@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
-"""Run a Vulkan fixture with validation diagnostics included in its result.
-
-The command should execute one Rust test target with --nocapture. Build with the
-workspace's guarded Cargo launcher first, then pass the resulting test binary.
-"""
 import argparse
 import collections
 import json
@@ -12,6 +6,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+
+CLI_DESCRIPTION = """Run a Vulkan fixture with validation diagnostics included in its result.
+
+The command should execute one Rust test target with --nocapture. Build with the
+workspace's guarded Cargo launcher first, then pass the resulting test binary.
+"""
 
 
 def assess(output, exit_code, expected_tests):
@@ -42,7 +42,7 @@ def assess(output, exit_code, expected_tests):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--expected-tests", type=int, required=True)
@@ -56,8 +56,6 @@ def main():
         VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation",
         VK_LAYER_ENABLES="VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT",
         VK_LOADER_DEBUG="layer",
-        # wgpu may install its own callback without a logger. Force a layer
-        # sink and revalidate shaders instead of trusting a warm disk cache.
         VK_LAYER_DEBUG_ACTION="VK_DBG_LAYER_ACTION_LOG_MSG",
         VK_LAYER_LOG_FILENAME="stdout",
         VK_LAYER_REPORT_FLAGS="error,warn",

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Serialized native GPU attribution probe. Cache policies are diagnostic only.
-//! CPU render/submit spans exclude completion wait, readback and pixel checks.
 use serde_json::{Value, json};
 use std::{
     io::{Read, Write},
@@ -86,8 +83,6 @@ fn scenes(font: &str) -> Result<Vec<Scene>> {
     Ok(result)
 }
 fn workload(base: &[Scene], name: &str) -> Vec<Scene> {
-    // One bounded RGBA image with changing content halfway through the cycle.
-    // This supplement is intentionally separate from the image-free window input.
     let images: Vec<_> = (0..2)
         .map(|variant| {
             let pixels = (0..256 * 256)
@@ -185,7 +180,6 @@ fn ns(start: Instant) -> u64 {
     start.elapsed().as_nanos() as u64
 }
 fn hash(pixels: &[u8]) -> String {
-    // Diagnostic checksum only; equivalence below uses complete byte comparison.
     format!(
         "{:016x}",
         pixels
@@ -233,7 +227,6 @@ fn main() -> Result<()> {
     {
         return Err("reference pixels require an existing absolute directory".into());
     }
-    // Long stack-sampling runs must be restricted to one selected case.
     if frames > 72 && only.is_none() {
         return Err("more than 72 frames requires --only".into());
     }
@@ -253,7 +246,6 @@ fn main() -> Result<()> {
     let mut cases = vec![];
     for name in ["document", "geometry", "images", "mixed"] {
         let variants = workload(&seed, name);
-        // Every case gets an independently cleared reference for all variants.
         let mut reference: Vec<Option<Vec<u8>>> = (0..VARIANTS).map(|_| None).collect();
         for delivery in ["typed-fresh", "table-current", "table-interned-control"] {
             let mut policies = POLICIES;
@@ -301,17 +293,12 @@ fn main() -> Result<()> {
                     let mut snapshot = SceneSnapshot::capture_owned(original.clone(), limits)?;
                     if delivery != "typed-fresh" {
                         let (packet, next) = sender.prepare(&snapshot)?;
-                        // Serialization is outside render spans; the receiver's full
-                        // packet validation and lifetime semantics remain exercised.
                         let packet = serde_json::from_slice(&serde_json::to_vec(&packet)?)?;
                         snapshot = receiver.receive(packet)?;
                         sender = next;
                     }
                     let mut scene = snapshot.decode(limits)?;
                     if delivery == "table-interned-control" {
-                        // Diagnostic counterfactual only. Current table receive
-                        // remints IDs through capture_owned; intern already-validated
-                        // local immutable owners by exact bytes to isolate that cost.
                         for blob in scene
                             .fonts
                             .iter_mut()
@@ -391,8 +378,6 @@ fn main() -> Result<()> {
                             }
                             bytes
                         } else {
-                            // --only retained runs still compare against an actual,
-                            // independent clear-both render rather than self-reference.
                             let mut control = HybridSession::new(
                                 cx.device,
                                 cx.queue,

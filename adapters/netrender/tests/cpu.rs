@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "cpu")]
 use webcue::*;
 use wgpu_cue_netrender::{Scene, cpu::*};
@@ -217,7 +216,6 @@ fn receiver_enforces_its_resource_budget_before_handing_off_a_job() {
         source.job(1, snapshot),
         Err(RenderError::Budget("font/image source bytes"))
     ));
-    // Rejected admission did not consume the revision.
     let empty = SceneSnapshot::capture(&Scene::new(32, 32), RenderLimits::default()).unwrap();
     assert!(source.job(1, empty).is_ok());
 }

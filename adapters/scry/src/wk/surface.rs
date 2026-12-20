@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::{WkSurface, backend};
 use scrying::WebSurfaceProducer;
 use std::time::Duration;
@@ -108,8 +107,6 @@ impl Surface for WkSurface {
     fn request(&mut self, id: RequestId, command: Command) -> Result<RequestKey> {
         self.protocol.ensure_live()?;
         self.report.require(command.feature())?;
-        // Keep observation headroom. If all slots were reserved for terminal
-        // events, observations that must precede completion could deadlock.
         if self.protocol.pending() >= 128 {
             return Err(Error::Backpressure);
         }
@@ -155,7 +152,6 @@ impl Surface for WkSurface {
         self.commands.clear();
         self.completion = None;
         self.outgoing = None;
-        // Retirement must settle accepted work even if platform shutdown refuses.
         let stopped = self.producer.stop().map_err(backend);
         self.protocol.retire()?;
         stopped

@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Bounded immutable source resources for one ordered renderer incarnation.
-//! Tables never evict or reuse tokens. Pressure refuses admission; dropping the
-//! incarnation drops table custody while snapshots retain their own Arc owners.
 use crate::{Scene, scene_job::*};
 use netrender::peniko::Blob;
 use serde::{Deserialize, Serialize};
@@ -72,8 +68,6 @@ impl ResourceSender {
             limits,
         })
     }
-    /// Return a candidate state. The transport must install it only after its
-    /// ordered send queue accepts this exact packet. Busy drops the candidate.
     pub fn prepare(&self, snapshot: &SceneSnapshot) -> RenderResult<(ResourcePacket, Self)> {
         crate::scene_profile::measure(
             "resources.prepare_packet",
@@ -169,8 +163,6 @@ impl ResourceReceiver {
             limits,
         })
     }
-    /// Transactional: a rejected packet changes neither sequence nor resources.
-    /// Foreign serialized Blob IDs are ignored; all data gets local identities.
     pub fn receive(&mut self, packet: ResourcePacket) -> RenderResult<SceneSnapshot> {
         crate::scene_profile::measure("resources.receive_packet", packet.structure.len(), || {
             self.receive_inner(packet)

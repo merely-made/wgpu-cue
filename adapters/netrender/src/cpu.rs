@@ -1,15 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
-//! CPU rasterization and a nonblocking CPU-frame receiving endpoint. The host
-//! supplies scheduling and process policy; document controls retain their owner.
 use crate::scene_job::frame_bytes;
 pub use crate::scene_job::{RenderError, RenderJob, RenderLimits, RenderResult, SceneSnapshot};
 use netrender::vello_backends::{CpuSession, SparseResourceLimits, SparseTextLimits};
 use std::time::Duration;
 use webcue::*;
 
-/// Explicit blocking CPU raster operation. Schedule it outside frame acquisition.
-/// A fresh session per full snapshot prevents resources from accumulating across
-/// jobs and makes resource-key reuse independent of previous jobs.
 pub fn rasterize(job: &RenderJob, limits: RenderLimits) -> RenderResult<CpuFrame> {
     let scene = job.snapshot.decode(limits)?;
     let bytes = frame_bytes(scene.viewport_width, scene.viewport_height, limits)?;
@@ -44,9 +38,6 @@ pub fn rasterize(job: &RenderJob, limits: RenderLimits) -> RenderResult<CpuFrame
     Ok(frame)
 }
 
-/// Host-owned one-frame inbox implementing `FrameSource`. Controls belong to the
-/// document owner; this raster endpoint advertises no document/input features.
-/// The host bounds external job queues and supplies executor supervision.
 pub struct CpuSceneSource {
     scope: Scope,
     viewport: Viewport,

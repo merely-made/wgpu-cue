@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: MPL-2.0
 import unittest
 from validate_vulkan import assess
 

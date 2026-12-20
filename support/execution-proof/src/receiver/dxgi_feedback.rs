@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Preserve DXGI display counters. QPC timestamps below are reconstructed from
-//! the reported refresh counts, not treated as Metal-style drawable timestamps.
 use super::*;
 use serde::Serialize;
 use std::cell::{Cell, RefCell};
@@ -25,8 +22,6 @@ pub struct Dxgi {
     samples: RefCell<Vec<Sample>>,
 }
 fn chain(surface: &wgpu::Surface<'_>) -> AnyResult<IDXGISwapChain3> {
-    // SAFETY: only clone an owned COM handle. Never mutate or destroy wgpu's
-    // swapchain, and release the hal guard before querying DXGI statistics.
     unsafe { surface.as_hal::<wgpu::hal::api::Dx12>() }
         .and_then(|s| s.swap_chain())
         .ok_or_else(|| "DX12 swapchain unavailable".into())
@@ -78,8 +73,6 @@ impl Dxgi {
             let ticks = stats
                 .PresentRefreshCount
                 .wrapping_sub(stats.SyncRefreshCount) as i32;
-            // Wrap-safe delta, bounded to one second; discontinuities are
-            // retained as unavailable rather than manufacturing a timestamp.
             if f64::from(ticks.abs()) <= refresh && stats.SyncQPCTime > 0 {
                 frame.os_present_s = Some(
                     (stats.SyncQPCTime - self.origin) as f64 / self.frequency as f64

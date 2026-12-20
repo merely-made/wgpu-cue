@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-// Private instrumentation. The drawable block retains its own bounded log,
-// never a Rust pointer. No callback can outlive Rust-owned callback storage.
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>

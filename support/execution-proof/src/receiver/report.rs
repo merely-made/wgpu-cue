@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 impl Receiver {
     pub(super) fn save(&mut self, cfg: &Config, error: Option<&str>) -> AnyResult<bool> {

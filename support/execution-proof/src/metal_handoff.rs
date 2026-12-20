@@ -1,8 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private two-process Metal proof. Mach carries capabilities; the bounded
-//! control protocol carries leases. Ready follows a producer GPU completion
-//! callback. Release follows the consumer importer's final-use fence and drop.
-//! This is not a public wire format, a sandbox, or BrowserEngineKit integration.
 use crate::{
     encode_with_limit, read_frame_with_limit, render_wire::WireExecutionJob, write_frame_with_limit,
 };
@@ -50,8 +45,6 @@ struct Offer {
     ready: bool,
     taken: bool,
 }
-/// Host-owned transport with two outstanding native frame slots. Drop kills and
-/// reaps the private helper, retires the session and drops pending capabilities.
 pub struct MetalProcess {
     resources: ResourceSender,
     child: Child,
@@ -336,8 +329,6 @@ impl MetalProcess {
                             "unsolicited or stale Metal release acknowledgement",
                         ));
                     }
-                    // Apply custody transfer in message order. The helper may
-                    // already have queued a new Offer for this same slot.
                     self.offers.remove(&lease.epoch);
                     self.releasing = None;
                     self.responses.push(Message::Released { lease, occupied });
@@ -353,7 +344,6 @@ impl MetalProcess {
         }
         if self.child.try_wait()?.is_some() {
             self.lost = true;
-            // A fresh process uses fresh storage. EOF never licenses old reuse.
             self.offers.retain(|_, o| o.ready);
             if self.offers.values().any(|o| o.ready && !o.taken) {
                 return Ok(());
@@ -399,8 +389,6 @@ impl MetalProcess {
     pub fn wait_ready(&mut self, lease: Lease) -> io::Result<()> {
         self.wait(|p| p.offers.get(&lease.epoch).is_some_and(|o| o.ready))
     }
-    /// Nonblocking. No frame reaches Cue until the matching Ready packet has
-    /// arrived after the helper observed its copy-completion callback.
     pub fn try_frame(&mut self, lease: Lease) -> io::Result<Option<NativeFrame>> {
         self.poll()?;
         self.take_frame(lease)
@@ -438,11 +426,9 @@ impl MetalProcess {
             encoding: Encoding::Srgb,
         }))
     }
-    /// Accept stamps only from GraftIoSurfaceImporter's completed release list.
     pub fn release(&mut self, stamp: FrameStamp) -> io::Result<usize> {
         self.release_after_poll_delay(stamp, Duration::ZERO)
     }
-    /// Qualification control: let Released and the next Offer batch together.
     #[doc(hidden)]
     pub fn release_after_poll_delay(
         &mut self,
@@ -475,7 +461,6 @@ impl MetalProcess {
             other => Err(io::Error::other(format!("release refused: {other:?}"))),
         }
     }
-    /// Fault injection for qualification: kill and reap the producer only.
     pub fn kill(&mut self) -> io::Result<()> {
         self.tx.take();
         self.child.kill()?;

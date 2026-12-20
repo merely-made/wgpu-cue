@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use cue_execution_proof::{Executor, Request, encode, read_frame, write_frame};
 use std::io;
 

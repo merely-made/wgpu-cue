@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::{Error, Result, Scope, Surface};
 pub use grafting_frame::{FrameSize, OwnedNativeFrame, PixelFormat};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,8 +62,6 @@ pub enum Frame {
     Cpu(CpuFrame),
     Overlay,
 }
-/// Only concrete non-blocking supplier paths implement this trait. It has no
-/// fallback to a blocking acquire method. Native descriptors remain move-owned.
 pub trait FrameSource: Surface {
     fn try_acquire_frame(&mut self) -> Result<Option<Frame>>;
 }

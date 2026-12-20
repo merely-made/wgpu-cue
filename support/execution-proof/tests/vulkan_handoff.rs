@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(feature = "vulkan-handoff", target_os = "linux"))]
 use cue_execution_proof::vulkan_handoff::{VulkanProcess, gpu};
 use std::{
@@ -258,8 +257,6 @@ fn persistent_genet_vulkan_pixels_slots_resize_restart_and_custody() {
     let frame3 = import(&mut importer, &host, native3);
     let lease3 = session.transport_mut().lease(frame3.stamp).unwrap();
     assert_eq!(read(&native, &frame3.texture), expected3);
-    // Reuse the released slot at the SAME extent as well: this exercises a
-    // FOREIGN acquire of previously used storage, not just resize allocation.
     importer.seal_use(frame3.stamp).unwrap();
     let stamp3 = frame3.stamp;
     drop(frame3);
@@ -368,8 +365,6 @@ fn persistent_genet_vulkan_pixels_slots_resize_restart_and_custody() {
     });
 }
 
-/// Keep a direct local renderer control beside the process fixture. Validation
-/// diagnostics here precede any export allocation or native frame transport.
 #[test]
 #[ignore = "requires hardware Vulkan; run explicitly"]
 fn local_hybrid_pixel_control() {

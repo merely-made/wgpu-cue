@@ -1,11 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
 use std::time::Duration;
 use webcue::*;
 use wgpu_cue::{
     Engine, FrameTransfer, GpuHost, RenderContext, Rendered, Source, TextureFrame, TextureSource,
 };
 
-/// Adapter for Scry native-frame and CPU-snapshot producers.
 pub struct ScryNativeSurface<P: scrying::WebSurfaceProducer> {
     producer: P,
     protocol: Protocol,
@@ -95,10 +93,6 @@ impl<P: scrying::WebSurfaceProducer> ScryNativeSurface<P> {
         Ok(())
     }
 
-    /// Install an importer configured for the producer's native synchronization.
-    /// Windows WebView2 must use the same `Dx12FenceSynchronizer` instance in
-    /// its producer config and this importer; the default importer is not a
-    /// substitute for that shared fence.
     pub fn set_native_importer(
         &mut self,
         importer: scrying::native_frame::WgpuTextureImporter,

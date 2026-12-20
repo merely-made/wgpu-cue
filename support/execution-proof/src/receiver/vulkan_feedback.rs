@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Optional driver presentation feedback; absence never becomes a timing pass.
 use super::*;
 use ash::{google::display_timing, vk};
 use std::cell::RefCell;
@@ -24,8 +22,6 @@ impl Timing {
             .features()
             .contains(wgpu::Features::VULKAN_GOOGLE_DISPLAY_TIMING)
         {
-            // SAFETY: immutable queries only; the host device and instance
-            // outlive this extension loader. No Vulkan resource is destroyed.
             let native = unsafe { device.as_hal::<wgpu::hal::api::Vulkan>() }
                 .ok_or("Vulkan device required")?;
             Some(display_timing::Device::new(

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Both presentation directions, with renderer-free controls re-exported.
 #![forbid(unsafe_code)]
 use std::sync::atomic::{AtomicU64, Ordering};
 pub use webcue;
@@ -8,19 +6,14 @@ pub use wgpu;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DeviceEpoch(u64);
-/// Controls whether frame pixels may cross into host memory before display.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FrameTransfer {
-    /// Use the engine's GPU path when available; CPU frames remain a valid fallback.
     #[default]
     PreferGpu,
-    /// Require a host-device texture or an importable native GPU frame.
     GpuOnly,
-    /// Require a CPU-owned frame. Uploading that frame to the display GPU is allowed.
     CpuOnly,
 }
 impl FrameTransfer {
-    /// Whether this choice accepts the engine's advertised presentation path.
     pub fn accepts(self, mode: PresentationMode) -> bool {
         match self {
             Self::PreferGpu => matches!(
@@ -36,7 +29,6 @@ impl FrameTransfer {
             Self::CpuOnly => mode == PresentationMode::CpuRgba,
         }
     }
-    /// Whether an observed frame crossed into host memory before display.
     pub fn accepts_path(self, path: FrameTransfer) -> bool {
         matches!(self, Self::PreferGpu) || self == path
     }
@@ -55,8 +47,6 @@ impl FrameTransfer {
         }
     }
 }
-/// Owns the identity of a device lifetime. Rebuilding a device means a new host.
-/// Queue and device must belong together; implementations never manufacture them.
 pub struct GpuHost {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -67,14 +57,13 @@ impl GpuHost {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Result<Self> {
         Self::new_with_transfer(device, queue, FrameTransfer::PreferGpu)
     }
-    /// Construct a host with an explicit frame-transfer policy.
     pub fn new_with_transfer(
         device: wgpu::Device,
         queue: wgpu::Queue,
         frame_transfer: FrameTransfer,
     ) -> Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
-        #[allow(deprecated)] // MSRV-compatible spelling.
+        #[allow(deprecated)]
         let epoch = NEXT
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |x| x.checked_add(1))
             .map_err(|_| Error::Exhausted)?;
@@ -103,21 +92,15 @@ impl GpuHost {
     pub fn epoch(&self) -> DeviceEpoch {
         self.epoch
     }
-    /// The host-owned device used by engine adapters and the compositor.
     pub fn device(&self) -> &wgpu::Device {
         &self.device
     }
-    /// The queue paired with this host's device.
     pub fn queue(&self) -> &wgpu::Queue {
         &self.queue
     }
-    /// The policy passed to the selected engine before every presentation.
     pub fn frame_transfer(&self) -> FrameTransfer {
         self.frame_transfer
     }
-    /// Change the frame-transfer policy. The presenter discards cached pixels
-    /// when the policy changes, so a rejected strict mode cannot show an older
-    /// frame produced under a different choice.
     pub fn set_frame_transfer(&mut self, frame_transfer: FrameTransfer) {
         self.frame_transfer = frame_transfer;
     }
@@ -140,18 +123,11 @@ pub enum Rendered {
     Unchanged,
     Pending,
 }
-/// Renderer adapters can retain private renderer/core state; that state is not
-/// required of other implementations. Render submits work and may poll without waiting
-/// for GPU completion. Ordinary event and semantic reads do not trigger rendering.
 pub trait TextureSource: Surface {
     fn render(&mut self, context: &RenderContext<'_>, needs_frame: bool) -> Result<Rendered>;
-    /// Whether this source was constructed to honor the requested transfer.
-    /// Host-device presentation alone does not prove how its pixels arrived.
     fn supports_transfer(&self, transfer: FrameTransfer) -> bool {
         transfer.accepts(self.capabilities().presentation)
     }
-    /// Transfer path used for the most recently returned `Changed` texture.
-    /// Strict requests reject sources that cannot report this fact.
     fn actual_transfer(&self) -> Option<FrameTransfer> {
         None
     }
@@ -160,8 +136,6 @@ pub enum Imported {
     Ready(TextureFrame),
     Pending(NativeFrame),
 }
-/// Imports and synchronization remain with Graft/platform adapters. Pending must
-/// return the entire move-owned frame; no consumed handle can be retried.
 pub trait NativeImporter {
     fn try_import(&mut self, context: &RenderContext<'_>, frame: NativeFrame) -> Result<Imported>;
 }
@@ -169,15 +143,8 @@ pub enum Source<'a> {
     Native(&'a mut dyn FrameSource),
     HostDevice(&'a mut dyn TextureSource),
 }
-/// One engine-facing object for host control and frame presentation. Concrete
-/// adapters choose whether their frames are imported or rendered on the host
-/// device; hosts keep the same control and presentation loop when changing the
-/// engine constructor.
 pub trait Engine: Surface {
     fn source(&mut self) -> Source<'_>;
-    /// Select a frame source for the host's current policy. Platform adapters
-    /// may override this to choose a preferred route; the default validates
-    /// their advertised route and refuses unsupported strict policies.
     fn source_for_transfer(&mut self, transfer: FrameTransfer) -> Result<Source<'_>> {
         let source = self.source();
         transfer.validate(source.mode())?;
@@ -232,7 +199,6 @@ impl Presenter {
     ) -> Result<Option<Presented<'a>>> {
         self.present_with_transfer(host, source, viewport, importer, host.frame_transfer())
     }
-    /// Present a source under an explicit transfer policy.
     pub fn present_with_transfer<'a>(
         &'a mut self,
         host: &GpuHost,
@@ -457,7 +423,6 @@ impl Presenter {
         }))
     }
 
-    /// Present any concrete engine through the same host-facing entry point.
     pub fn present_engine<'a>(
         &'a mut self,
         host: &GpuHost,

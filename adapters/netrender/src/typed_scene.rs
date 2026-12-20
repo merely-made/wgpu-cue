@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::{Scene, scene_job::*};
 use netrender::peniko::Blob;
 use std::{
@@ -45,14 +44,10 @@ impl Write for Limited {
         Ok(())
     }
 }
-/// The pinned Blob serializer emits ([u8,...], id). Each nonempty array adds
-/// decimal digits plus separators to the two bytes already charged for [].
 fn payload_extra(bytes: &[u8]) -> RenderResult<usize> {
     if bytes.is_empty() {
         return Ok(0);
     }
-    // Establish a checked upper bound before the vectorizable digit sum.
-    // Each u8 has at most three digits and one separator: total < 4*n.
     bytes
         .len()
         .checked_mul(4)

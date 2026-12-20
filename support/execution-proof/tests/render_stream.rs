@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(feature = "cpu-raster")]
 use cue_execution_proof::render_stream::{LocalCpu, ProcessCpu};
 use std::{
@@ -105,7 +104,6 @@ fn changing_genet_frames_resize_and_restart_share_local_process_contract() {
     }
     assert_ne!(held[0].rgba, held[1].rgba);
     assert_eq!(held[0].size, FrameSize::new(160, 96));
-    // Exercise a deterministic backend refusal independently of system fonts.
     let mut invalid = wgpu_cue_netrender::Scene::new(160, 96);
     invalid.push_rect(0.0, 0.0, 16.0, 16.0, [1.0, 0.0, 0.0, 0.25]);
     let refused = clock

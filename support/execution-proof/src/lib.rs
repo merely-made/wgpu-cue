@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Private native proof, not a supported IPC format or sandbox implementation.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::io::{self, Read, Write};
 use webcue::{execution::*, *};
@@ -199,7 +197,6 @@ impl Executor {
         self.last_request = Some(request.request);
         Ok(())
     }
-    /// A bounded witness that the real helper entered the injected stall.
     pub fn hold(&mut self, request: Request) -> Result<Update> {
         self.admit(&request)?;
         self.sequence = self.sequence.checked_add(1).ok_or(Error::Exhausted)?;

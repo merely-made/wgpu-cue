@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
-"""Freeze already-built receiver/helper binaries into a macOS qualification app."""
 import argparse
 import hashlib
 import json
@@ -10,6 +8,8 @@ import re
 import subprocess
 import sys
 
+CLI_DESCRIPTION = """Freeze already-built receiver/helper binaries into a macOS qualification app."""
+
 
 def digest(path):
     with path.open("rb") as source:
@@ -17,7 +17,7 @@ def digest(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("--bin-dir", required=True, type=Path)
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("receiver_args", nargs=argparse.REMAINDER)

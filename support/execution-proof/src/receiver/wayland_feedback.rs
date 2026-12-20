@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Observe commits on the host-owned surface through an independent event
-//! queue. Winit continues to own the display, surface and socket read loop.
 use super::*;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use serde::Serialize;
@@ -139,9 +136,6 @@ impl Wayland {
         ) else {
             return Ok(None);
         };
-        // SAFETY: raw-window-handle supplies live libwayland pointers. The
-        // borrowed backend never disconnects winit's display. Never destroy
-        // or replace the borrowed wl_surface or its dispatch callbacks.
         let backend = unsafe { Backend::from_foreign_display(display.display.as_ptr().cast()) };
         let connection = Connection::from_backend(backend);
         let id = unsafe {
@@ -205,8 +199,6 @@ impl Wayland {
     pub fn drain(&self, frames: &mut [metrics::Frame]) -> AnyResult<()> {
         let mut inner = self.inner.borrow_mut();
         let Inner { queue, state, .. } = &mut *inner;
-        // Nonblocking: winit or Vulkan WSI reads the shared socket. This only
-        // dispatches our private pending queue, never winit's event handlers.
         queue.dispatch_pending(state)?;
         if let Some(error) = &state.error {
             return Err(error.clone().into());
@@ -242,8 +234,6 @@ impl Drop for Wayland {
         if let Some(p) = inner.state.presentation.take() {
             p.destroy();
         }
-        // These proxies were created by this observer. The borrowed surface
-        // and display belong to winit and must remain untouched.
         let backend = inner.connection.backend();
         for pending in inner.state.pending.values() {
             let _ = backend.destroy_object(&pending.id());

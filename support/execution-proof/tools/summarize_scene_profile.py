@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
-"""Summarize bounded stage JSONL; CPU probes exclude their first 8 iterations."""
 import argparse
 import hashlib
 import json
 import math
 from pathlib import Path
+
+CLI_DESCRIPTION = """Summarize bounded stage JSONL; CPU probes exclude their first 8 iterations."""
 
 
 def distribution(values):
@@ -41,7 +41,7 @@ def summarize(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
     print(json.dumps({"schema": "cue-scene-stage-summary-v1", "profiles": [summarize(p) for p in args.paths],

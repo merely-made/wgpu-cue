@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use serde::Serialize;
 use serde_json::{Value, json};
 #[derive(Serialize)]

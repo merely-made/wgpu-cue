@@ -1,13 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::{
     document::{DocumentSession, SessionEffect},
     *,
 };
 
-/// Canonical retained input dispatch shared by standalone engine adapters and
-/// application controllers. This owns no renderer, host routing or event queue.
-/// A retained session cannot represent native key fields or scroll modifiers;
-/// those are refused before changing its state.
 pub fn dispatch_document_input<F: 'static>(
     session: &mut dyn DocumentSession<F>,
     input: Input,
@@ -57,9 +52,6 @@ pub fn dispatch_document_input<F: 'static>(
     }
 }
 
-/// Ordered observations of retained input. Hosts use DocumentInput for capture,
-/// editability and admission, and apply navigation/submission policy once from
-/// the dedicated events (the canonical result still preserves its full effect).
 pub fn document_input_events(result: SessionInputResult) -> std::vec::IntoIter<Event> {
     use crate::document::SessionCursor;
     let mut events = vec![Event::DocumentInput(result.clone())];

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 
 unsafe extern "C" {
@@ -29,7 +28,6 @@ pub(super) struct Inbox {
 impl Inbox {
     pub(super) fn new(name: Option<CString>) -> io::Result<Self> {
         let mut port = 0;
-        // SAFETY: C writes a single owned receive-port name into a valid pointer.
         unsafe {
             os(cue_receive_port(&mut port))?;
         }
@@ -38,7 +36,6 @@ impl Inbox {
             unsafe {
                 os(cue_register(name.as_ptr(), port))?;
             }
-            // Unregister only after this Inbox successfully owns the service.
             inbox.name = Some(name);
         }
         Ok(inbox)
@@ -48,8 +45,6 @@ impl Inbox {
         let mut length = 0;
         let mut right = 0;
         let mut pid = 0;
-        // SAFETY: bounded C bridge writes at most 4096 bytes and transfers any
-        // received send right exactly once; receive is nonblocking.
         let status = unsafe {
             cue_receive(
                 self.port,

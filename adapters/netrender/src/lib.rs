@@ -1,8 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Netrender scene jobs for Cue hosts. The optional `cpu` module accepts owned
-//! scene jobs and returns CPU frames. The optional `hybrid` module submits owned
-//! scenes on a host device; choosing a frame transport does not select a backend.
-//! The retained `SceneRasterizer` moved to Genet's `genet-cue` crate.
 pub use netrender;
 pub use netrender::{Scene, WgpuHandles};
 #[cfg(feature = "cpu")]
