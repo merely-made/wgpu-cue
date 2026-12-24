@@ -1,6 +1,7 @@
 # Public engine adapters
 
-**Status:** In progress
+**Status 2026-12-16.** In progress. The two [document operations](#document-operations)
+below are planned. Their protocol and receiving tests are open.
 
 **Date:** 2026-12-04
 
@@ -43,6 +44,78 @@ machinery remain the only front door.
 Weld and Servo adapters, plus the existing Genet, Scry, and Netrender sources,
 implement this trait so a host can keep one `advance`/event/presentation loop.
 The shared-page app selects Scry or Weld while preserving that loop.
+
+## Document operations
+
+Genet defines the answers in
+`genet/design_docs/2026-08-14_web_platform_host_contract_plan.md`,
+“Document session contract”. Inker owns the receiving checks in Q4 and Q5 of
+`inker/design_docs/inker_docs/implementation_strategy/2026-10-28_presentation_engines_plan.md`.
+Extend the existing [Surface protocol](../docs/contract.md#commands-and-events).
+The Rust names below describe proposed additions.
+
+### 1. Dispatch a retained click once
+
+In [document_input.rs](../crates/webcue/src/document_input.rs) add a shared
+retained click dispatcher for `GenetSurface` and `SessionSurface`. Both
+adapters validate the live installation and `PublicationKey` before asking
+the session to resolve the projection revision and target. Preserve
+`Error::Stale` for an expired publication. Carry a document refusal as
+`Error::Document(DocumentIssue)` using the type from `webcue::document`.
+Keep AccessKit tree actions on their supplier path.
+
+Before the first mutation, secure capacity for the whole observation batch,
+including publication retirement, editor clearing and both pointer results.
+Validate the logical point, retire the old publication and send primary
+press and release through `dispatch_document_input` in one turn. Feed both
+results to `document_input_events` in order. The synchronous
+`Surface::semantic_action` returns success for dispatch or a typed error.
+The host reads the actual effects from the stream and applies navigation
+policy only on `NavigationRequested`. This call has no queued completion.
+
+**Done when** tests in `crates/webcue/tests/lifecycle.rs` observe the
+Genet link fixture's ordered input and single navigation effect through
+the helper. A full mailbox must refuse before press and leave the action
+usable after draining. An expired key must fail even if a replacement
+reuses the node number. Each document refusal must survive unchanged
+without input. Adapter parity requires the real receivers in proof 1.
+
+### 2. Carry a structural read to completion
+
+Extend [the public enums](../crates/webcue/src/lib.rs) with
+`Command::Inspect` and `Reply::Inspection` carrying Genet's field and
+answer types. Add `Feature::Inspect` to the [capability report](../crates/webcue/src/capabilities.rs)
+and every exhaustive feature table. Require explicit support. A binding
+that cannot inspect rejects admission with its reason. An admitted read
+can still return an unavailable field for this document.
+
+Bind the read to its installation and current content revision at admission.
+Pass that revision to `inspect_field` at execution. On in-place replacement,
+publish the new content revision in stream order. Return
+`Error::Document(DocumentIssue::ContentChanged)` for a superseded queued
+read. Preserve the observed revision in a successful reply.
+Inspection is read-only and leaves the current semantic publication valid.
+
+**Done when** protocol tests round-trip all Q5 coverage results and a
+document failure through `Event::Completed` with the original `RequestKey`.
+Rejected admission produces zero completions. Accepted work gets exactly
+one, including under observation pressure, retirement or execution loss.
+Exercise replacement before execution and after completion. Preserve
+`ExecutionLost` as an unknown outcome and never replay accepted work.
+Check downstream exhaustive matches and version the public enum changes
+together with the required document API. Keep trace text optional.
+
+## Findings
+
+- 2026-12-16. [Protocol](../crates/webcue/src/protocol.rs) already reserves
+  terminal events and tracks semantic publications independently of frames.
+  `Surface::semantic_action` is synchronous. The current command set has
+  find and zoom replies but lacks a structural field read.
+
+## Progress
+
+- 2026-12-16. Added the two planned protocol checks. Implementation and
+  cross-adapter verification remain open.
 
 ## Catalog and release check
 
