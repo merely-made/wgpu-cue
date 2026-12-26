@@ -101,6 +101,7 @@ impl WeldSurface {
                 Feature::InlineHtml => if runtime { Support::Partial("the shared contract cannot provide an HTML base address to Welding".into()) } else { Support::Unsupported("Welding CEF runtime is unavailable".into()) },
                 Feature::Find => status(runtime, "Welding CEF runtime is unavailable"),
                 Feature::Zoom => status(runtime, "Welding CEF runtime is unavailable"),
+                Feature::Inspect => Support::Unsupported("Weld has no revisioned document inspection binding".into()),
                 Feature::Capture | Feature::Touch | Feature::Pen | Feature::Drag
                 | Feature::Downloads | Feature::Permissions | Feature::Authentication
                 | Feature::CookieRead | Feature::Devtools => Support::Unsupported("Welding exposes this capability, but Cue has not mapped it into the shared command/event contract".into()),
@@ -179,7 +180,7 @@ impl WeldSurface {
             Command::Zoom(factor) => self
                 .producer
                 .set_zoom_level(f64::from(factor).ln() / 1.2_f64.ln()),
-            Command::SetSemantics(_) | Command::ReadCookies { .. } | Command::Capture => {
+            Command::Inspect(_) | Command::SetSemantics(_) | Command::ReadCookies { .. } | Command::Capture => {
                 return Err(Error::Unsupported(
                     "operation is not mapped by Cue Weld".into(),
                 ));

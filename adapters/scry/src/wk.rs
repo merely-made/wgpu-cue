@@ -75,7 +75,7 @@ impl WkSurface {
                 Feature::Semantics|Feature::SemanticActions=>Support::Unsupported("system WebKit semantic transport is not exposed by Scry".into()),
                 Feature::Capture=>Support::Unsupported("snapshot frames are exposed through FrameSource, not a correlated capture command".into()),
                 Feature::Text=>Support::Unsupported("independent text/IME insertion is not exposed; native key characters are separate".into()),
-                Feature::Scroll|Feature::CookieRead|Feature::Find|Feature::Zoom|Feature::Touch|Feature::Pen|Feature::Drag|Feature::ResourceInterception|Feature::Downloads|Feature::Permissions|Feature::Authentication|Feature::Popups|Feature::Devtools=>Support::Unsupported("not implemented in this concrete adapter".into()),
+                Feature::Inspect|Feature::Scroll|Feature::CookieRead|Feature::Find|Feature::Zoom|Feature::Touch|Feature::Pen|Feature::Drag|Feature::ResourceInterception|Feature::Downloads|Feature::Permissions|Feature::Authentication|Feature::Popups|Feature::Devtools=>Support::Unsupported("not implemented in this concrete adapter".into()),
             })))?;
         Ok(Self {
             producer,

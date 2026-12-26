@@ -124,6 +124,26 @@ physical pixels; `scale` maps logical pixels to them. Genet's full input result
 is retained as an event, including pointer-capture and editable-focus hints.
 Unsupported input paths return explicit errors.
 
+### Reading a document field
+
+A binding offers `Feature::Inspect` only when it can associate reads with
+content revisions. The host sends `Command::Inspect(InspectionField::Headings)`.
+An unsupported binding refuses before accepting the ID. A versioned reader
+can instead complete with `Reply::Inspection` and an unavailable field.
+
+Admission records the current revision. The reader checks it when the command
+runs. A replacement before execution produces
+`Error::Document(DocumentIssue::ContentChanged)`. Keep the most recent
+`Event::ContentRevision` per live scope. Drain observations before using a
+result and discard it if either its scope or its revision has expired.
+Resizing or changing the theme preserves the content revision. Reading
+does not retire a semantic publication.
+
+`Inspection::Headings` preserves order, level, text and duplicates. Only
+`Complete([])` establishes absence. A partial list can include evidence
+from an incomplete source. An unavailable field was never examined.
+`InspectionLimit` supplies the reason and its human-readable detail.
+
 ## Frame directions
 
 `FrameSource` has a required non-blocking method. Its native variant contains
@@ -193,6 +213,19 @@ also carry the underlying projection revision and node identity. Retirement,
 input, viewport changes, content replacement and changed semantic state expire
 the old publication before a new one is issued. Node-number reuse cannot revive
 an old action. Pixel readiness and semantic lifetime are independent.
+
+For a retained document click, validate the publication and resolve the
+engine revision and node before changing state. `Error::Stale` identifies an
+expired publication. `Error::Document` preserves the engine's refusal.
+`dispatch_document_click` checks room for retirement and both pointer
+results. The mailbox already reserves the editor clearing event. On
+backpressure the host can drain and retry the same live action.
+
+Success means the adapter sent a primary press and release. Each
+`DocumentInput` reports the actual result, including ignored input. Apply
+navigation policy only on `NavigationRequested`, once. A semantic action is
+synchronous and has no request ID or completion. AccessKit tree actions
+remain with their supplier.
 
 The initial Genet adapter exposes retained projections and their advertised
 actions, without an OS accessibility bridge. WKWebView exposes no semantic

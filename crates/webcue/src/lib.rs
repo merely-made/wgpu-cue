@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 mod capabilities;
 mod document_input;
-pub use document_input::{dispatch_document_input, document_input_events};
+pub use document_input::{dispatch_document_click, dispatch_document_input, document_input_events};
 pub mod execution;
 mod frame;
 pub mod frame_slots;
@@ -38,6 +38,7 @@ pub enum Error {
     Backpressure,
     Retired,
     Stale,
+    Document(document::DocumentIssue),
     RequestOrder,
     NotPending,
     Exhausted,
@@ -103,6 +104,7 @@ pub enum Command {
     Zoom(f32),
     Capture,
     SetSemantics(bool),
+    Inspect(document::InspectionField),
 }
 impl Command {
     pub fn feature(&self) -> Feature {
@@ -118,6 +120,7 @@ impl Command {
             Self::Zoom(_) => Feature::Zoom,
             Self::Capture => Feature::Capture,
             Self::SetSemantics(_) => Feature::Semantics,
+            Self::Inspect(_) => Feature::Inspect,
         }
     }
 }
@@ -127,6 +130,7 @@ pub enum Reply {
     Done,
     Text(String),
     Find(DocumentFindState),
+    Inspection(document::Inspection),
     Zoom(DocumentZoomState),
     Image {
         width: u32,
@@ -167,6 +171,7 @@ impl SemanticAction {
 }
 #[derive(Clone, Debug)]
 pub enum Event {
+    ContentRevision(u64),
     DocumentInput(SessionInputResult),
     TextInput(Option<TextInputState>),
     NavigationStarted {

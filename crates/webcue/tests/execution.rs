@@ -395,3 +395,34 @@ fn loss_clears_editor_geometry_even_when_mailbox_is_full() {
     ));
     assert!(session.poll_event().is_none());
 }
+
+#[test]
+fn an_accepted_inspection_is_never_replayed_after_retirement_or_loss() {
+    for disconnect in [false, true] {
+        let (mut session, state) = setup(3);
+        let inspect = Command::Inspect(document::InspectionField::Headings);
+        let key = session.request(RequestId(1), inspect.clone()).unwrap();
+        assert_eq!(
+            session.request(RequestId(2), inspect),
+            Err(Error::Backpressure)
+        );
+        session.advance().unwrap();
+        if disconnect {
+            state.borrow_mut().disconnected = true;
+        } else {
+            session.retire().unwrap();
+        }
+        session.advance().unwrap();
+        let Event::Completed { request, result } = session.poll_event().unwrap().event else {
+            panic!()
+        };
+        assert_eq!(request, key);
+        assert!(matches!(
+            (disconnect, result),
+            (false, Err(Error::Retired)) | (true, Err(Error::ExecutionLost(_)))
+        ));
+        session.advance().unwrap();
+        assert_eq!(state.borrow().sent.len(), 1);
+        assert!(session.poll_event().is_none());
+    }
+}

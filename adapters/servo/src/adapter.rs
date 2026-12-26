@@ -124,6 +124,7 @@ impl ServoEngineSurface {
                     Feature::Stop
                     | Feature::InlineHtml
                     | Feature::Find
+                    | Feature::Inspect
                     | Feature::Capture
                     | Feature::ScriptResult
                     | Feature::CookieRead

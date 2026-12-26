@@ -208,3 +208,229 @@ fn semantics_must_name_their_actual_protocol() {
     .unwrap();
     assert_eq!(report.semantics, SemanticProtocol::AccesskitTree);
 }
+
+mod retained {
+    use super::*;
+    use document::*;
+
+    struct Link {
+        answer: std::result::Result<DocumentA11yClickTarget, DocumentIssue>,
+        buttons: Vec<SessionButtonState>,
+    }
+    impl DocumentSession<()> for Link {
+        fn resolve_click(
+            &self,
+            revision: u64,
+            target: DocumentA11yNodeId,
+        ) -> std::result::Result<DocumentA11yClickTarget, DocumentIssue> {
+            assert_eq!((revision, target.get()), (19, 3));
+            self.answer.clone()
+        }
+        fn input(&mut self, input: SessionInput) -> SessionInputResult {
+            let SessionInput::PointerButton {
+                state,
+                x,
+                y,
+                button,
+                ..
+            } = input
+            else {
+                panic!()
+            };
+            assert_eq!((x, y, button), (12.5, 3.25, SessionPointerButton::Primary));
+            self.buttons.push(state);
+            SessionInputResult {
+                effect: match state {
+                    SessionButtonState::Pressed => SessionEffect::Handled,
+                    SessionButtonState::Released => {
+                        SessionEffect::Navigate("https://held.test/next".into())
+                    },
+                },
+                cursor: Some(SessionCursor::Pointer),
+                capture: Some(state == SessionButtonState::Pressed),
+                editable: false,
+            }
+        }
+        fn frame(&mut self, _: u32, _: u32) {}
+        fn scroll_by(&mut self, _: f32, _: f32) -> bool {
+            false
+        }
+        fn scroll_for_key(&mut self, _: SessionScrollKey) -> bool {
+            false
+        }
+        fn click_at(&mut self, _: f32, _: f32) -> SessionClick {
+            unreachable!()
+        }
+        fn links(&self) -> Vec<SessionLink> {
+            vec![]
+        }
+        fn as_any_ref(&self) -> &dyn std::any::Any {
+            self
+        }
+        fn as_any(&mut self) -> &mut dyn std::any::Any {
+            self
+        }
+    }
+
+    fn action() -> DocumentA11yActionRequest {
+        DocumentA11yActionRequest {
+            revision: 19,
+            target: DocumentA11yNodeId::new(3),
+            action: DocumentA11yAction::Click,
+            data: None,
+        }
+    }
+
+    #[test]
+    fn click_is_atomic_under_pressure_and_rejects_reused_ids() {
+        let mut p = Protocol::new(scope(), 8).unwrap();
+        let mut publications = PublicationTracker::new(scope());
+        let key = publications.publish(1).unwrap();
+        let mut link = Link {
+            answer: Ok(DocumentA11yClickTarget {
+                revision: 19,
+                point: DocumentA11yPoint { x: 12.5, y: 3.25 },
+            }),
+            buttons: vec![],
+        };
+        p.publish_text_input(Some(TextInputState {
+            caret: SessionTextInputRect {
+                x: 1.,
+                y: 2.,
+                width: 1.,
+                height: 12.,
+            },
+            element_kind: "input".into(),
+            input_type: "text".into(),
+            input_mode: String::new(),
+            autocomplete: String::new(),
+            multiline: false,
+            password: false,
+            selection_utf16: (0, 0),
+        }))
+        .unwrap();
+        while p.emit(Event::Message("fill".into())).is_ok() {}
+        assert_eq!(
+            dispatch_document_click(&mut link, &mut p, &mut publications, key, &action()),
+            Err(Error::Backpressure)
+        );
+        assert!(p.text_input_state().is_some());
+        assert!(link.buttons.is_empty());
+        while p.poll().is_some() {}
+        dispatch_document_click(&mut link, &mut p, &mut publications, key, &action()).unwrap();
+        assert_eq!(
+            link.buttons,
+            [SessionButtonState::Pressed, SessionButtonState::Released]
+        );
+        let events: Vec<_> = std::iter::from_fn(|| p.poll().map(|e| e.event)).collect();
+        assert!(matches!(&events[..], [
+            Event::TextInput(None), Event::SemanticsRetired(k),
+            Event::DocumentInput(down), Event::CursorChanged(_),
+            Event::DocumentInput(up), Event::CursorChanged(_),
+            Event::NavigationRequested {address},
+        ] if *k == key && down.effect == SessionEffect::Handled &&
+            up.effect == SessionEffect::Navigate(address.clone()) && address == "https://held.test/next"));
+        publications.publish(2).unwrap();
+        assert_eq!(
+            dispatch_document_click(&mut link, &mut p, &mut publications, key, &action()),
+            Err(Error::Stale)
+        );
+        assert_eq!(link.buttons.len(), 2);
+        assert!(p.poll().is_none());
+    }
+
+    #[test]
+    fn document_refusals_keep_the_publication_and_have_no_effects() {
+        let mut p = Protocol::new(scope(), 8).unwrap();
+        let mut publications = PublicationTracker::new(scope());
+        let key = publications.publish(1).unwrap();
+        for issue in [
+            DocumentIssue::TargetChanged,
+            DocumentIssue::GeometryPending,
+            DocumentIssue::ActionUnavailable("disabled".into()),
+            DocumentIssue::Failed("unknown point".into()),
+        ] {
+            let mut link = Link {
+                answer: Err(issue.clone()),
+                buttons: vec![],
+            };
+            assert_eq!(
+                dispatch_document_click(&mut link, &mut p, &mut publications, key, &action()),
+                Err(Error::Document(issue))
+            );
+            assert!(link.buttons.is_empty());
+        }
+        let mut link = Link {
+            answer: Ok(DocumentA11yClickTarget {
+                revision: 19,
+                point: DocumentA11yPoint { x: f32::NAN, y: 0. },
+            }),
+            buttons: vec![],
+        };
+        assert!(matches!(
+            dispatch_document_click(&mut link, &mut p, &mut publications, key, &action()),
+            Err(Error::Document(DocumentIssue::Failed(_)))
+        ));
+        publications.validate(key).unwrap();
+        assert!(link.buttons.is_empty());
+        assert!(p.poll().is_none());
+    }
+}
+
+#[test]
+fn inspections_keep_coverage_identity_and_reserved_completions() {
+    use document::{
+        Coverage, DocumentIssue, Heading, Inspection, InspectionField, InspectionLimit,
+    };
+    assert_eq!(
+        Command::Inspect(InspectionField::Headings).feature(),
+        Feature::Inspect
+    );
+    let mut p = Protocol::new(scope(), 2).unwrap();
+    let headings = vec![Heading {
+        level: 1,
+        text: "Start".into(),
+    }];
+    for (id, coverage) in [
+        Coverage::Complete(headings.clone()),
+        Coverage::Complete(vec![]),
+        Coverage::Partial(headings, InspectionLimit::IncompleteSource),
+        Coverage::Unavailable(InspectionLimit::FieldNotExposed),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let key = p.accept(RequestId(id as u64)).unwrap();
+        let answer = Inspection::Headings {
+            revision: 17,
+            coverage,
+        };
+        p.emit(Event::ContentRevision(17)).unwrap();
+        assert_eq!(
+            p.emit(Event::Message("overflow".into())),
+            Err(Error::Backpressure)
+        );
+        p.settle(key, Ok(Reply::Inspection(answer.clone())))
+            .unwrap();
+        assert!(matches!(
+            p.poll().unwrap().event,
+            Event::ContentRevision(17)
+        ));
+        assert!(matches!(p.poll().unwrap().event, Event::Completed {
+            request, result: Ok(Reply::Inspection(observed))
+        } if request == key && observed == answer));
+        assert!(p.poll().is_none());
+    }
+    let key = p.accept(RequestId(5)).unwrap();
+    p.emit(Event::ContentRevision(18)).unwrap();
+    p.settle(key, Err(Error::Document(DocumentIssue::ContentChanged)))
+        .unwrap();
+    assert!(matches!(
+        p.poll().unwrap().event,
+        Event::ContentRevision(18)
+    ));
+    assert!(matches!(p.poll().unwrap().event, Event::Completed {
+        request, result: Err(Error::Document(DocumentIssue::ContentChanged))
+    } if request == key));
+    assert!(p.poll().is_none());
+}

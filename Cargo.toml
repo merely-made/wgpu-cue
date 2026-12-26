@@ -19,10 +19,10 @@ undocumented_unsafe_blocks = "warn"
 too_many_lines = "warn"
 
 [workspace.dependencies]
-webcue = { version = ">=0.3.0,<0.4.0", path = "crates/webcue" }
+webcue = { version = ">=0.4.0,<0.5.0", path = "crates/webcue" }
 grafting-frame = { version = ">=0.1.1,<0.2.0" }
 accesskit = { version = ">=0.25.1,<0.26.0", features = ["serde"] }
-document-session-api = { version = ">=0.3.0,<0.4.0" }
+document-session-api = { version = ">=0.3.1,<0.4.0", git = "https://github.com/merely-made/genet.git", branch = "main" }
 netrender = { version = ">=0.3.0,<0.4.0" }
 wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }
 

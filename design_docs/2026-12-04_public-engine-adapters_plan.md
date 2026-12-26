@@ -1,7 +1,8 @@
 # Public engine adapters
 
-**Status 2026-12-16.** In progress. The two [document operations](#document-operations)
-below are planned. Their protocol and receiving tests are open.
+**Status 2026-12-26.** The [document operations](#document-operations)
+use Webcue and wgpu-cue 0.4.0 with document-session-api 0.3.1 on Git.
+Registry publication remains open.
 
 **Date:** 2026-12-04
 
@@ -52,12 +53,13 @@ Genet defines the answers in
 “Document session contract”. Inker owns the receiving checks in Q4 and Q5 of
 `inker/design_docs/inker_docs/implementation_strategy/2026-10-28_presentation_engines_plan.md`.
 Extend the existing [Surface protocol](../docs/contract.md#commands-and-events).
-The Rust names below describe proposed additions.
+The [contract](../docs/contract.md#reading-a-document-field) describes
+admission, field coverage and expiry.
 
 ### 1. Dispatch a retained click once
 
-In [document_input.rs](../crates/webcue/src/document_input.rs) add a shared
-retained click dispatcher for `GenetSurface` and `SessionSurface`. Both
+`GenetSurface` and `SessionSurface` share the retained click dispatcher
+in [document_input.rs](../crates/webcue/src/document_input.rs). Both
 adapters validate the live installation and `PublicationKey` before asking
 the session to resolve the projection revision and target. Preserve
 `Error::Stale` for an expired publication. Carry a document refusal as
@@ -82,10 +84,10 @@ without input. Adapter parity requires the real receivers in proof 1.
 
 ### 2. Carry a structural read to completion
 
-Extend [the public enums](../crates/webcue/src/lib.rs) with
-`Command::Inspect` and `Reply::Inspection` carrying Genet's field and
-answer types. Add `Feature::Inspect` to the [capability report](../crates/webcue/src/capabilities.rs)
-and every exhaustive feature table. Require explicit support. A binding
+The [public enums](../crates/webcue/src/lib.rs) carry Genet’s field and
+answer types in `Command::Inspect` and `Reply::Inspection`. The
+[capability report](../crates/webcue/src/capabilities.rs) and exhaustive
+feature tables include `Feature::Inspect`. Require explicit support. A binding
 that cannot inspect rejects admission with its reason. An admitted read
 can still return an unavailable field for this document.
 
@@ -107,12 +109,26 @@ together with the required document API. Keep trace text optional.
 
 ## Findings
 
+- 2026-12-26. The public enums change together in 0.4.0. `genet-cue` 0.2.0
+  and Inker's `SessionSurface` use the same dispatcher. The
+  receiving checks live in Inker under `support/document-contract/tests/link.rs`
+  and `crates/system/document-lanes/tests/headings.rs`. The host runs policy
+  on the dedicated navigation event. Neither test opens an external URL.
+  Registry release order is document-session-api, Webcue, wgpu-cue, then
+  the consuming adapters.
+
 - 2026-12-16. [Protocol](../crates/webcue/src/protocol.rs) already reserves
   terminal events and tracks semantic publications independently of frames.
   `Surface::semantic_action` is synchronous. The current command set has
   find and zoom replies but lacks a structural field read.
 
 ## Progress
+
+- 2026-12-26. `cargo test -p webcue` passed 36 tests, including the
+  [click and inspection cases](../crates/webcue/tests/lifecycle.rs) and
+  [executor loss and retirement](../crates/webcue/tests/execution.rs).
+  Inker's Linux receiver passed the native held link comparison and seven
+  Gemtext checks. Native browser bindings still decline structural reads.
 
 - 2026-12-16. Added the two planned protocol checks. Implementation and
   cross-adapter verification remain open.

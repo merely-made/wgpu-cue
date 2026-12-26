@@ -8,6 +8,7 @@ pub enum Feature {
     Stop,
     History,
     Find,
+    Inspect,
     Zoom,
     Capture,
     ScriptResult,
@@ -32,13 +33,14 @@ pub enum Feature {
     Devtools,
 }
 impl Feature {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::Navigation,
         Self::InlineHtml,
         Self::Reload,
         Self::Stop,
         Self::History,
         Self::Find,
+        Self::Inspect,
         Self::Zoom,
         Self::Capture,
         Self::ScriptResult,
