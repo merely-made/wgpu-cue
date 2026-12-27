@@ -11,8 +11,8 @@ one control interface (`webcue::Surface`) and one frame presenter
 | --- | --- | --- |
 | `webcue` | `crates/webcue` | Platform-independent navigation, input, event, and capability traits |
 | `wgpu-cue` | `crates/wgpu-cue` | Host GPU presenter, pacing, and native-frame import (DX12, Metal, Vulkan) |
-| `cue-scry` | `adapters/scry` | [`wgpu-scry`](https://github.com/merely-made/wgpu-scry) system webviews (`scrying` 0.8) |
-| `cue-weld` | `adapters/weld` | [`wgpu-weld`](https://github.com/merely-made/wgpu-weld) CEF browser surfaces (`welding` 0.15.1) |
+| `cue-scry` | `adapters/scry` | [`wgpu-scry`](https://github.com/merely-made/wgpu-scry) system webviews (`scrying` 0.9) |
+| `cue-weld` | `adapters/weld` | [`wgpu-weld`](https://github.com/merely-made/wgpu-weld) CEF browser surfaces (`welding` 0.16) |
 | `cue-netrender` | `adapters/netrender` | [`netrender`](https://github.com/merely-made/netrender) scene output on `wgpu` 30 |
 | `cue-servo` | `adapters/servo` | Servo views via `grafting::servo` (`grafting` 0.7; isolated workspace for Servo's ICU graph) |
 | `genet-cue` | `genet.git` (`components/genet-cue-host`) | [Genet](https://github.com/merely-made/genet) retained document sessions |

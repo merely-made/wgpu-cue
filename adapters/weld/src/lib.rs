@@ -3,9 +3,9 @@
 use std::{collections::VecDeque, time::Duration};
 use webcue::*;
 use welding::{
-    CefSurfaceEvent, CefSurfaceMode, CefSurfaceProducer, EventModifiers, FocusDirection,
-    HostWgpuContext, KeyEvent, KeyEventKind, MouseAction, MouseButton, MouseEvent, NavigationEvent,
-    WebRequestId,
+    CefSurfaceEvent, CefSurfaceMode, CefSurfaceProducer, EventModifiers, FocusReason,
+    HostWgpuContext, KeyEventKind, KeyboardInput, MouseAction, MouseButton, MouseInput,
+    NavigationEvent, WebRequestId,
 };
 use wgpu_cue::{Engine, FrameTransfer, RenderContext, Rendered, TextureFrame, TextureSource};
 
@@ -38,7 +38,7 @@ fn cue_transfer(transfer: welding::FrameTransfer) -> FrameTransfer {
 fn modifier_flags(modifiers: SessionModifiers) -> EventModifiers {
     EventModifiers {
         shift: modifiers.shift,
-        ctrl: modifiers.control,
+        control: modifiers.control,
         alt: modifiers.alt,
         meta: modifiers.meta,
         ..Default::default()
@@ -162,8 +162,8 @@ impl WeldSurface {
 
     fn execute(&mut self, key: RequestKey, command: Command) -> Result<Option<Reply>> {
         let dispatched = match command {
-            Command::Navigate { address } => self.producer.navigate_to_url(&address),
-            Command::LoadHtml { html, .. } => self.producer.navigate_to_string(&html, "text/html"),
+            Command::Navigate { address } => self.producer.load_url(&address),
+            Command::LoadHtml { html, .. } => self.producer.load_html(&html),
             Command::Reload => self.producer.reload(),
             Command::Stop => self.producer.stop(),
             Command::Back => self.producer.go_back(),
@@ -208,7 +208,7 @@ impl WeldSurface {
 
     fn observe(&mut self) -> Result<()> {
         for _ in 0..32 {
-            let Some(event) = self.producer.poll_web_event() else {
+            let Some(event) = self.producer.poll_web_surface_event() else {
                 break;
             };
             match event {
@@ -250,7 +250,7 @@ impl WeldSurface {
                 }) => {
                     self.emit(Event::NavigationRequested { address: url });
                 }
-                CefSurfaceEvent::WebMessage(message) => {
+                CefSurfaceEvent::WebMessage { message, .. } => {
                     self.emit(Event::Message(message));
                 }
                 other => {
@@ -295,7 +295,7 @@ impl Surface for WeldSurface {
         self.protocol.ensure_live()?;
         match input {
             Input::NativeKey(key) => {
-                let event = KeyEvent {
+                let event = KeyboardInput {
                     kind: if key.pressed {
                         KeyEventKind::KeyDown
                     } else {
@@ -310,7 +310,7 @@ impl Surface for WeldSurface {
                 if key.pressed {
                     for character in key.characters.chars() {
                         self.producer
-                            .send_keyboard_input(KeyEvent {
+                            .send_keyboard_input(KeyboardInput {
                                 kind: KeyEventKind::Char,
                                 windows_key_code: key.key_code as i32,
                                 native_key_code: key.scan_code as i32,
@@ -330,7 +330,7 @@ impl Surface for WeldSurface {
                 modifiers,
             } => self
                 .producer
-                .send_mouse_input(MouseEvent {
+                .send_mouse_input(MouseInput {
                     x: (x * self.viewport.scale) as i32,
                     y: (y * self.viewport.scale) as i32,
                     button: MouseButton::Left,
@@ -344,7 +344,7 @@ impl Surface for WeldSurface {
             Input::Document(input) => match input {
                 SessionInput::PointerMoved { x, y, modifiers } => self
                     .producer
-                    .send_mouse_input(MouseEvent {
+                    .send_mouse_input(MouseInput {
                         x: (x * self.viewport.scale) as i32,
                         y: (y * self.viewport.scale) as i32,
                         button: MouseButton::Left,
@@ -360,7 +360,7 @@ impl Surface for WeldSurface {
                     modifiers,
                 } => self
                     .producer
-                    .send_mouse_input(MouseEvent {
+                    .send_mouse_input(MouseInput {
                         x: (x * self.viewport.scale) as i32,
                         y: (y * self.viewport.scale) as i32,
                         button: match button {
@@ -384,7 +384,7 @@ impl Surface for WeldSurface {
                 } => {
                     let (key_code, character) = canonical_key(key);
                     self.producer
-                        .send_keyboard_input(KeyEvent {
+                        .send_keyboard_input(KeyboardInput {
                             kind: if state == SessionButtonState::Pressed {
                                 KeyEventKind::KeyDown
                             } else {
@@ -400,7 +400,7 @@ impl Surface for WeldSurface {
                 SessionInput::KeyboardText(text) | SessionInput::Text(text) => {
                     for character in text.chars() {
                         self.producer
-                            .send_keyboard_input(KeyEvent {
+                            .send_keyboard_input(KeyboardInput {
                                 kind: KeyEventKind::Char,
                                 windows_key_code: character as i32,
                                 native_key_code: 0,
@@ -432,7 +432,7 @@ impl Surface for WeldSurface {
                 },
                 SessionInput::Focus(true) => self
                     .producer
-                    .move_focus(FocusDirection::Forward)
+                    .move_focus(FocusReason::Programmatic)
                     .map_err(backend),
                 SessionInput::Focus(false) => Err(Error::Unsupported(
                     "CEF does not expose an explicit focus-release operation".into(),
@@ -440,9 +440,9 @@ impl Surface for WeldSurface {
                 SessionInput::FocusMove(direction) => self
                     .producer
                     .move_focus(if direction == SessionFocusDirection::Forward {
-                        FocusDirection::Forward
+                        FocusReason::Next
                     } else {
-                        FocusDirection::Backward
+                        FocusReason::Previous
                     })
                     .map_err(backend),
                 SessionInput::Cancel => self.producer.ime_cancel_composition().map_err(backend),

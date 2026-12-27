@@ -245,7 +245,7 @@ impl WkSurface {
                 WebSurfaceEvent::Navigation(NavigationEvent::Starting { url }) => {
                     Event::NavigationStarted { address: url }
                 }
-                WebSurfaceEvent::Navigation(NavigationEvent::SourceChanged { url }) => {
+                WebSurfaceEvent::Navigation(NavigationEvent::AddressChanged { url }) => {
                     Event::AddressChanged(url)
                 }
                 WebSurfaceEvent::Navigation(NavigationEvent::Completed { url, success }) => {
