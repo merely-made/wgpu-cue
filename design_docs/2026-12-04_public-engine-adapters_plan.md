@@ -1,7 +1,7 @@
 # Public engine adapters
 
-**Status 2026-12-28.** [Gemini Pelt](#3-gemini-pelt) is the next
-receiving proof. Planned against the existing document operations.
+**Status 2026-12-28.** [Gemini Pelt](#3-gemini-pelt) uses the existing
+document operations and a separate host navigation result.
 
 **Status 2026-12-26.** The [document operations](#document-operations)
 use Webcue and wgpu-cue 0.4.0 with document-session-api 0.3.1 on Git.
@@ -111,6 +111,14 @@ Check downstream exhaustive matches and version the public enum changes
 together with the required document API. Keep trace text optional.
 
 ### 3. Gemini Pelt
+
+**Receiver 2026-12-28.** In `turnstone/ports/pelt/tests/gemini.rs`,
+`cue_activation_has_one_host_decision_and_no_completion` checks the
+ordered inputs and sole navigation event against the host request.
+For example, Cue returns the authored `/notes` and Pelt records the
+resolved Gemini address. The scope and sequence identify the action.
+The same fixture compares a fresh inspection after refusal and a stale
+click after replacement. The wire protocol is unchanged.
 
 For Q6 in `turnstone/design_docs/2026-08-03_turnstone_engine_adoption_plan.md`,
 check the boundary between a successful activation and the host's
