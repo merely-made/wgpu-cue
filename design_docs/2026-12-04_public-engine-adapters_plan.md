@@ -1,5 +1,8 @@
 # Public engine adapters
 
+**Status 2026-12-28.** [Gemini Pelt](#3-gemini-pelt) is the next
+receiving proof. Planned against the existing document operations.
+
 **Status 2026-12-26.** The [document operations](#document-operations)
 use Webcue and wgpu-cue 0.4.0 with document-session-api 0.3.1 on Git.
 Registry publication remains open.
@@ -106,6 +109,34 @@ Exercise replacement before execution and after completion. Preserve
 `ExecutionLost` as an unknown outcome and never replay accepted work.
 Check downstream exhaustive matches and version the public enum changes
 together with the required document API. Keep trace text optional.
+
+### 3. Gemini Pelt
+
+For Q6 in `turnstone/design_docs/2026-08-03_turnstone_engine_adoption_plan.md`,
+check the boundary between a successful activation and the host's
+subsequent route decision. Use [Webcue lifecycle tests](../crates/webcue/tests/lifecycle.rs)
+and the real Inker `SessionSurface`. The host owns the outcome even
+when there is no destination surface to poll.
+
+- Inspect the source headings. Match the single terminal result to
+  its `RequestKey` and content revision. Activate a link from the
+  retained publication. Consume the ordered input effects and one
+  `NavigationRequested`. Synchronous activation has no queued completion.
+- In the receiving test, associate the originating action with the
+  navigation event's scope and sequence and the host's decision. Exercise
+  repeated visits to the same address. The URL alone cannot identify
+  the action. Read route reasons from the typed host result. Keep
+  `Event::Diagnostic` for optional explanations.
+- When the host lacks a transport or reader, expect zero destination
+  installations and zero synthetic completions. Re-read the retained
+  source with a fresh request. After a successful replacement reject
+  the expired key without emitting another navigation.
+
+**Done when** the receiver can distinguish both host refusals from a
+stale publication, admission backpressure and an accepted read's terminal
+failure using typed answers alone. Repeat with tracing disabled. Count
+host decisions separately from protocol completions and distinguish a
+successful route from a frame the receiver actually presented.
 
 ## Findings
 
