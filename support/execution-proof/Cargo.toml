@@ -11,6 +11,7 @@ too_many_lines = "warn"
 name = "cue-execution-proof"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.101"
 license = "MPL-2.0"
 publish = false
 
